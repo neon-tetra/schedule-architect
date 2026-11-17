@@ -29,7 +29,7 @@ Chainlit handles the browser and streams tokens.  Each user message starts an ag
 ---
  
 ## Design notes
-
+ 
 **Staged prompt, ordered for caching.** The session is a guided walkthrough, so the system prompt is assembled as: overview → scenario → final-stage guidance → middle-stage → beginning-stage.  The agent always sees where the session is headed, and as the user progresses, finished stages drop off the end.  What remains is an unchanged prefix, so it's cached.  Only a short block of recent-solve context after it changes each turn.
  
 **One turn, one loop.** An earlier version used an event queue that executed commands in arrival order, and it didn't hold up in practice.  The current design is a single loop per user turn: stream a response, and if the model stops to call tools, run them, append the results, and stream again until it finishes.  Tradeoff: tools run synchronously inside the async loop, so a long solve blocks the server while it runs.  Fine for a demo - a thread offload would fix it.
