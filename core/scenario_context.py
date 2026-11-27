@@ -2,6 +2,7 @@ import polars as pl
 
 from core.solve_run import SolveRun
 from core.frames import QUEUE_PROFILE_SCHEMA, ROSTER_SCHEMA
+from solver.erlang import ErlangC
 
 MAX_SOLVE_HISTORY = 5
 
@@ -37,7 +38,19 @@ class ScenarioContext:
     # ── Dynamic prompt content ────────────────────────────────────────────────
 
     def get_detailed_summary(self) -> str:
-        raise NotImplementedError("Detailed summary generation is not yet implemented.")
+        # Subject to change: results still need to be tied to the service level target.
+        queues = self.profiles.select("id", "weekly_volume", "aht_seconds", "monthly_cost")
+        roster = self.roster.with_columns(pl.col("secondary_skill").fill_null("none"))
+        return "\n".join([
+            "## Service Level Target",
+            f"{ErlangC.TARGET_SL:.0%} of calls answered within {ErlangC.ANSWER_WITHIN_SECONDS:.0f} seconds, "
+            f"with {ErlangC.SHRINKAGE:.0%} shrinkage.",
+            "",
+            "## Queues",
+            queues.write_csv(separator="|"),
+            f"## Starting Roster ({self.roster['count'].sum()} agents)",
+            roster.write_csv(separator="|"),
+        ])
 
     def get_recent_solves_summary(self) -> str:
         lines = ["## Recent Solves"]

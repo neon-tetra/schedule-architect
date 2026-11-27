@@ -4,6 +4,10 @@ from core.frames import QUEUE_PROFILE_SCHEMA, INTERVAL_SCHEMA
 
 class ErlangC:
 
+    TARGET_SL = 0.8
+    SHRINKAGE = 0.2
+    ANSWER_WITHIN_SECONDS = 20.0
+
     @classmethod
     def wait_probability(cls, arrival_rate: float, aht_seconds: float, agents: int) -> float:
 
@@ -72,10 +76,6 @@ class ErlangC:
 
     @classmethod
     def requirements_curve(cls, env: dict) -> pl.DataFrame:
-        TARGET_SL = 0.8
-        SHRINKAGE = 0.2
-        ANSWER_WITHIN_SECONDS = 20.0
-
         assert env.keys() == QUEUE_PROFILE_SCHEMA.keys(), "QueueProfile schema mismatch."
 
         intervals_per_hour = 2  # 30-minute slots
@@ -96,13 +96,13 @@ class ErlangC:
                 erlang_minimum = cls.minimum_agents(
                     arrival_rate          = arrival_rate,
                     aht_seconds           = env["aht_seconds"],
-                    target_service_level  = TARGET_SL,
-                    answer_within_seconds = ANSWER_WITHIN_SECONDS,
+                    target_service_level  = cls.TARGET_SL,
+                    answer_within_seconds = cls.ANSWER_WITHIN_SECONDS,
                 )
 
                 scheduled = (
-                    math.ceil(erlang_minimum / (1 - SHRINKAGE))
-                    if SHRINKAGE > 0
+                    math.ceil(erlang_minimum / (1 - cls.SHRINKAGE))
+                    if cls.SHRINKAGE > 0
                     else erlang_minimum
                 )
 

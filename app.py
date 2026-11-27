@@ -1,9 +1,24 @@
-import chainlit as cl
+import os
+
+import chainlit as cl  # also loads .env, so keep it above the key check
 from agent.agent_session import AgentSession
+
+if not os.getenv("ANTHROPIC_API_KEY"):
+    raise RuntimeError("ANTHROPIC_API_KEY is not set. Add it to .env locally, or to the host's app settings.")
+
+# Static text, so it costs no API call. It is not added to the agent's history.
+WELCOME_MESSAGE = """\
+**Welcome to Schedule Architect.**
+
+You're the workforce planner for a retail call center with six customer queues. A starting roster is already loaded, and it has some coverage gaps to find.
+
+You can ask me about the queues or the current roster, or ask me to run the schedule optimizer.\
+"""
 
 @cl.on_chat_start
 async def on_chat_start():
     cl.user_session.set("session", AgentSession())
+    await cl.Message(content=WELCOME_MESSAGE).send()
 
 # app.py
 @cl.on_message
