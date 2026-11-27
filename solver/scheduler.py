@@ -8,14 +8,17 @@ pl.Config.set_ascii_tables(True)  # Windows console (cp1252) can't render polars
 
 
 try:
-    from problem import Problem       # dfor -- importable in place via the venv .pth file, see CLAUDE.md
-    from report import solved as dfor_solved
+    from dfor import Problem, Snapshot, model_view       # dfor -- importable in place via the venv .pth file, see CLAUDE.md
+    from dfor.report import solved as dfor_solved
 except ImportError:
 
     import sys
     sys.path.insert(0, r"C:\neon_tetra\active\dfor")
-    from problem import Problem
-    from report import solved as dfor_solved
+    from dfor import Problem, Snapshot, model_view
+    from dfor.report import solved as dfor_solved
+
+WARM_START_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                               "core", "scenarios", "default_warm_start.dfsnap")
 
 from solver.shift_patterns import flattened_pattern_values, EARLIEST_START_TIME_SLOT, PAD
 
@@ -85,6 +88,13 @@ def build_and_solve(roster: pl.DataFrame, queues: pl.DataFrame, intervals: pl.Da
 
     # ==================== 1. schedules: one row per potential agent ====================
     shift_start_domain = cp_model.Domain.FromValues([0, 2, 4, 6])
+    # grains are labeled before their variables are built (needed for snapshots). keys are the columns that
+    # identify a row across runs: skillgroup_schedule_index is stable where schedule_id shifts when a skillgroup
+    # is added or removed, and skillgroup_agent_count is an attribute that changes when the roster is edited
+    problem.label_grain(["primary_skill", "secondary_skill", "skillgroup_agent_count", "skillgroup_schedule_index", "schedule_id"],
+                        "schedules", keys=["primary_skill", "secondary_skill", "skillgroup_schedule_index"])
+    problem.label_grain(["primary_skill", "secondary_skill", "skillgroup_agent_count", "skillgroup_schedule_index", "schedule_id", "day"],
+                        "schedules_x_days", keys=["primary_skill", "secondary_skill", "skillgroup_schedule_index", "day"])
     schedules = (roster
         .select("primary_skill", "secondary_skill", "count")
         .rename({"count": "skillgroup_agent_count"})
@@ -93,7 +103,7 @@ def build_and_solve(roster: pl.DataFrame, queues: pl.DataFrame, intervals: pl.Da
         .explode("skillgroup_schedule_index")
         .sort("primary_skill", "secondary_skill")
         .with_row_index(name="schedule_id")
-        .select("primary_skill", "secondary_skill", "skillgroup_agent_count", "schedule_id")
+        .select("primary_skill", "secondary_skill", "skillgroup_agent_count", "skillgroup_schedule_index", "schedule_id")
         .pipe(problem.new_bool_var, "schedule_active")
         .pipe(problem.new_int_var, "schedule_agent_count_var", lb=0, ub=AGENT_UPPER_BOUND)
         .pipe(problem.new_int_var, "shift_family_var", lb=0, ub=5)
@@ -173,6 +183,13 @@ def build_and_solve(roster: pl.DataFrame, queues: pl.DataFrame, intervals: pl.Da
                                                       valid_workweek_patterns)))
     _t("workweek patterns applied")
 
+    # derived grains are labeled too: CP-SAT does not fill in unhinted variables from the hinted decisions,
+    # so a hint only works if the contribution / supply / shortfall values are in the snapshot as well.
+    # demand and skillgroup_agent_count are attributes that change between runs, so they stay out of the keys
+    problem.label_grain(["skill", "day", "slot", "demand", "primary_skill", "secondary_skill", "skillgroup_agent_count",
+                         "skillgroup_schedule_index", "schedule_id", "skill_offset_flag"],
+                        "intervals_x_schedules", keys=["skill", "day", "slot", "primary_skill", "secondary_skill", "skillgroup_schedule_index"])
+    problem.label_grain(["skill", "day", "slot", "demand"], "intervals_supply", keys=["skill", "day", "slot"])
     intervals_x_schedules = (intervals.lazy()
         .join(schedules_x_days.lazy(), on="day")
         .filter((pl.col("skill") == pl.col("primary_skill")) | (pl.col("skill") == pl.col("secondary_skill")))
@@ -233,16 +250,31 @@ def build_and_solve(roster: pl.DataFrame, queues: pl.DataFrame, intervals: pl.Da
     shortfall_vars = [problem.store.get(v) for v in intervals_supply["shortfall_val"]]
     problem.minimize(sum(shortfall_vars))
 
-    import model_view
     frames = problem.to_frames()
     _t("frames captured (problem.to_frames)")
     model_view.to_tree_html(frames, "model_view.html")
     model_view.to_tree_json(frames, "model_view.json")
     _t("model_view built (html + json)")
 
+    # ---- warm start: standard run vs generating the snapshot ----
+    # Standard run (default): hint the solver from the committed snapshot, let it repair a hint that a roster edit
+    # made slightly infeasible, 120s limit.
+    # Generating a new snapshot (after the model changes): comment out the STANDARD lines, uncomment the
+    # GENERATE lines (runs cold, longer), run once, then swap back. test_solver runs this function, so it will
+    # take the long limit too.
+    snap = Snapshot.load(WARM_START_PATH)                                   # STANDARD
+    problem.hint_grain("schedules", snap)                                   # STANDARD
+    problem.hint_grain("schedules_x_days", snap)                            # STANDARD
+    problem.hint_grain("intervals_x_schedules", snap)                       # STANDARD
+    problem.hint_grain("intervals_supply", snap)                            # STANDARD
+    _t("warm start hinted")
     _t("PYTHON TOTAL before solver.solve()")
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = 120.0
+    solver.parameters.max_time_in_seconds = 120.0                           # STANDARD
+    #solver.parameters.max_time_in_seconds = 600.0                          # GENERATE
+    solver.parameters.repair_hint = True                                    # STANDARD
+    solver.parameters.hint_conflict_limit = 100000                          # STANDARD
+    solver.parameters.cp_model_presolve = False                             # STANDARD (experimental, see notes)
     solver.parameters.num_search_workers = 8
     solver.parameters.log_search_progress = True
     status = problem.solve(solver)
@@ -250,6 +282,7 @@ def build_and_solve(roster: pl.DataFrame, queues: pl.DataFrame, intervals: pl.Da
     _log_benchmark("Whole roster initial benchmark", status, solver, frames)
 
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        #problem.snapshot(solver).save(WARM_START_PATH)                     # GENERATE
         # ---- happy path: pull real values out of the var-holding frames ----
         # dfor_solved(df, problem, solver) is the conversion -- returns a
         # copy of df with every satvar column (currently var-id strings)
