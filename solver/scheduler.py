@@ -15,7 +15,7 @@ WARM_START_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(_
 from solver.shift_patterns import flattened_pattern_values, EARLIEST_START_TIME_SLOT, PAD
 
 TIME_LIMIT_SECONDS = 120.0
-WORKERS = 6  # each worker adds memory, and 8 with repair_hint ran a 6 GB laptop out
+WORKERS = int(os.getenv("SOLVER_WORKERS", 4))  # each worker adds memory
 
 TIMING_ENABLED = True  # flip to False to silence every _t(...) call below without deleting them
 
