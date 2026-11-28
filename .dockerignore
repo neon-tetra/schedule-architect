@@ -1,0 +1,11 @@
+# secrets: supplied at run time, never built into the image
+.env
+
+.venv
+.git
+.vscode
+.files
+**/__pycache__
+qpdf
+*.csv
+*.html

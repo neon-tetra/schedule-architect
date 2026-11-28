@@ -272,7 +272,7 @@ def build_and_solve(roster: pl.DataFrame, intervals: pl.DataFrame,
     #solver.parameters.max_time_in_seconds = 600.0                          # GENERATE
     solver.parameters.repair_hint = True                                    # STANDARD
     solver.parameters.hint_conflict_limit = 100000                          # STANDARD
-    solver.parameters.cp_model_presolve = False                             # STANDARD (experimental, see notes)
+    solver.parameters.cp_model_presolve = True                              # STANDARD
     solver.parameters.num_search_workers = WORKERS
     solver.parameters.log_search_progress = True
     status = problem.solve(solver)
