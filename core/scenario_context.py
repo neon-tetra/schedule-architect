@@ -51,11 +51,3 @@ class ScenarioContext:
             f"## Starting Roster ({self.roster['count'].sum()} agents)",
             roster.write_csv(separator="|"),
         ])
-
-    def get_recent_solves_summary(self) -> str:
-        lines = ["## Recent Solves"]
-        if not self._solves:
-            lines.append("  No solves run yet.")
-        for r in self._solves:
-            lines.append(f"  {r.run_id}: '{r.label}'")
-        return "\n".join(lines)

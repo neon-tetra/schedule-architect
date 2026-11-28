@@ -14,6 +14,9 @@ WARM_START_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(_
 
 from solver.shift_patterns import flattened_pattern_values, EARLIEST_START_TIME_SLOT, PAD
 
+TIME_LIMIT_SECONDS = 120.0
+WORKERS = 6  # each worker adds memory, and 8 with repair_hint ran a 6 GB laptop out
+
 TIMING_ENABLED = True  # flip to False to silence every _t(...) call below without deleting them
 
 # model views, benchmark log and result CSVs, written to the working directory. Off by default because
@@ -60,7 +63,8 @@ def _log_benchmark(label, status, solver, frames, path="benchmark_log.csv"):
     row.write_csv(path)
 
 
-def build_and_solve(roster: pl.DataFrame, queues: pl.DataFrame, intervals: pl.DataFrame) -> pl.DataFrame:
+def build_and_solve(roster: pl.DataFrame, intervals: pl.DataFrame,
+                    time_limit: float = TIME_LIMIT_SECONDS) -> pl.DataFrame:
     model = cp_model.CpModel()
     problem = Problem(model)
     SCALED_UB = 50
@@ -254,11 +258,8 @@ def build_and_solve(roster: pl.DataFrame, queues: pl.DataFrame, intervals: pl.Da
         _t("model_view built (html + json)")
 
     # ---- warm start: standard run vs generating the snapshot ----
-    # Standard run (default): hint the solver from the committed snapshot, let it repair a hint that a roster edit
-    # made slightly infeasible, 120s limit.
-    # Generating a new snapshot (after the model changes): comment out the STANDARD lines, uncomment the
-    # GENERATE lines (runs cold, longer), run once, then swap back. test_solver runs this function, so it will
-    # take the long limit too.
+    # To regenerate the snapshot after a model change: comment out the STANDARD lines, uncomment the
+    # GENERATE lines (runs cold, longer), run once, then swap back.
     snap = Snapshot.load(WARM_START_PATH)                                   # STANDARD
     problem.hint_grain("schedules", snap)                                   # STANDARD
     problem.hint_grain("schedules_x_days", snap)                            # STANDARD
@@ -267,44 +268,29 @@ def build_and_solve(roster: pl.DataFrame, queues: pl.DataFrame, intervals: pl.Da
     _t("warm start hinted")
     _t("PYTHON TOTAL before solver.solve()")
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = 120.0                           # STANDARD
+    solver.parameters.max_time_in_seconds = time_limit                      # STANDARD
     #solver.parameters.max_time_in_seconds = 600.0                          # GENERATE
     solver.parameters.repair_hint = True                                    # STANDARD
     solver.parameters.hint_conflict_limit = 100000                          # STANDARD
     solver.parameters.cp_model_presolve = False                             # STANDARD (experimental, see notes)
-    solver.parameters.num_search_workers = 8
+    solver.parameters.num_search_workers = WORKERS
     solver.parameters.log_search_progress = True
     status = problem.solve(solver)
     print(f"Solver status: {solver.status_name(status)}")
     if DEBUG_FILES:
         _log_benchmark("Whole roster initial benchmark", status, solver, frames)
 
-    if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        #problem.snapshot(solver).save(WARM_START_PATH)                     # GENERATE
-        # ---- happy path: pull real values out of the var-holding frames ----
-        # dfor_solved(df, problem, solver) is the conversion -- returns a
-        # copy of df with every satvar column (currently var-id strings)
-        # replaced by the solver's actual resolved integer values.
-        resolved_schedules = dfor_solved(schedules, problem, solver)
-        resolved_supply = dfor_solved(intervals_supply, problem, solver)
-        print(resolved_schedules)
-        print(resolved_supply)
-        if DEBUG_FILES:
-            resolved_schedules.write_csv("resolved_schedules.csv")
-            # CSV can't hold the nested per-contributor list -- that's debug
-            # detail anyway, drop it for the export.
-            resolved_supply.drop("schedule_interval_contribution_list").write_csv("resolved_supply.csv")
-        result = resolved_supply
-    else:
-        # ---- unhappy path: infeasibility analysis ----
-        # only produces anything if problem.diagnostic_mode was True before
-        # the constraints were built above -- flip it and re-run to debug.
-        problem.explain(solver)
-        # TODO: quickxplain.minimize(...) + reduce_to_core(...) to shrink
-        # this down to a genuinely minimal core, then build a report/tree
-        # view off just that reduced sub-model instead of the full reified
-        # one -- not wired up yet.
-        result = intervals_supply
+    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        # set problem.diagnostic_mode = True above and call problem.explain(solver) to debug
+        raise RuntimeError(f"No schedule found: {solver.status_name(status)}")
 
+    #problem.snapshot(solver).save(WARM_START_PATH)                         # GENERATE
+    supply = dfor_solved(intervals_supply, problem, solver)
+    if DEBUG_FILES:
+        dfor_solved(schedules, problem, solver).write_csv("resolved_schedules.csv")
+        supply.drop("schedule_interval_contribution_list").write_csv("resolved_supply.csv")
 
-    return result
+    return (supply
+        .select("day", "slot", "skill", "demand",
+                pl.col("supply_val").alias("supply"), pl.col("shortfall_val").alias("shortfall"))
+        .sort("skill", "day", "slot"))

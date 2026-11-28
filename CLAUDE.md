@@ -2,69 +2,28 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Running the app
+## Running
 
 ```powershell
-# Install dependencies
-pip install -r requirements.txt
-
-# Set API key (PowerShell)
-$env:ANTHROPIC_API_KEY = "your_key_here"
-
-# Launch the Chainlit UI
+pip install -r requirements.txt      # copy .env.example to .env and add ANTHROPIC_API_KEY
 chainlit run app.py
+pytest                               # includes one full solve, about two minutes
 ```
 
-There are no automated tests or lint scripts configured.
+## Layout
 
-## Architecture overview
-
-Schedule Architect is a conversational workforce planning agent. The user directs a call centre staffing scenario through natural language; the agent calls tools to mutate the model, runs a CP-SAT optimiser, and surfaces results as Plotly charts mid-conversation.
-
-### Current branch: `refactor/event-queue-mediator`
-
-The codebase is mid-refactor. The previous architecture (a synchronous, direct-call stack) lives in `_legacy/` and is the reference implementation. The refactor replaces it with an async event-queue/mediator pattern. The root-level `domain/`, `engine/`, `agent/`, and `solver/` directories are currently empty stubs — they will be populated as the refactor progresses.
-
-### Event flow (new architecture)
-
-```
-Chainlit browser
-    → app.py          (Chainlit hooks — on_chat_start / on_message)
-    → chat_session.py (ChatSession — creates Queue + MediatorLoop, returns immediately)
-    → events.py       (Event dataclass with EventSource + EventType enums)
-    → mediator.py     (MediatorLoop — async event loop, handler dispatch table)
-    → agent_session.py (AgentSession — owns conversation history, builds API payload)
-    → Anthropic API
-```
-
-The gateway (`app.py`) puts an `Event` onto the queue and returns immediately. `MediatorLoop.run()` is a persistent `asyncio` task that consumes events one at a time. Anthropic streaming callbacks also post events back onto the queue — text deltas are written directly to the Chainlit message stream, while `FINAL_RESPONSE` and `TOOL_REQUEST` events go through the mediator loop. `DebugLogger` wraps the queue to log every enqueue/dequeue at DEBUG level.
-
-### Conversation compression
-
-`AgentSession` instructs the model to wrap every response in `<<summary>>...</summary>>` tags. `MediatorLoop._handle_final_response()` strips this tag from the displayed message and stores only the summary text in conversation history. This keeps history compact without a separate summarisation call.
-
-### Prompt caching (legacy pattern, to be ported)
-
-`SystemPromptBuilder` in `_legacy/agent/prompt_builder.py` splits the system prompt at a `CACHE_BOUNDARY` marker. Everything before the boundary is sent with `cache_control: {"type": "ephemeral"}` so the static role/behaviour sections are cached across turns; the dynamic scenario state section is appended fresh each turn.
-
-### Command / Query separation (legacy pattern, to be ported)
-
-`_legacy/engine/dispatcher.py` separates two kinds of engine calls:
-- `dispatch(cmd: ModelCommand)` — state-mutating commands (`define_queue_profile`, `derive_erlang`, `define_roster`, `solve`)
-- `retrieve(query: ModelQuery)` — read-only queries (`query_status`)
-
-This distinction is preserved in tool naming and should be maintained when porting the engine layer.
-
-### Key files
-
-| File | Role |
+| Path | Role |
 |---|---|
-| `app.py` | Chainlit entry point — hooks only, no logic |
-| `chat_session.py` | Wires queue + mediator; one instance per browser session |
-| `mediator.py` | `MediatorLoop` — the central async event dispatcher |
-| `agent_session.py` | Conversation history + Anthropic payload assembly |
-| `events.py` | `Event`, `EventType`, `EventSource` definitions |
-| `config.py` | `MODEL`, `MAX_TOKENS`, `TOOL_SCHEMAS` constants |
-| `debug_logger.py` | Queue wrapper that logs every event at DEBUG level |
-| `_legacy/` | Full working implementation — reference for porting |
-| `docs/` | C4 architecture diagrams + agent turn sequence diagram (PlantUML) |
+| `app.py` | Chainlit adapter: turns session events into messages |
+| `agent/session.py` | `Session`: history and one turn of the SDK tool runner |
+| `agent/tools.py` | `run_solve`, `define_roster`, `show_chart` (placeholder), `query_status` |
+| `agent/prompts.py` | Welcome message and the fixed system prompt |
+| `core/` | `ScenarioContext`, `SolveRun`, schemas, default scenario |
+| `solver/` | `ErlangC` requirements and `scheduler.build_and_solve` (CP-SAT via the `dfor` package) |
+| `presentation/` | Plotly builders, not yet adapted to the current `SolveRun` |
+
+## Conventions
+
+- Keep code minimal: prefer letting it fail over added error handling and long docstrings.
+- Keep the system prompt and tool list fixed within a session, and only append to history.
+- The solver needs several GB of memory; solves are serialized with a lock in `agent/tools.py`.

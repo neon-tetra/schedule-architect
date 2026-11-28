@@ -17,4 +17,5 @@ class SolveRun(BaseModel):
         #assert df schemas
         assert self.intervals.schema.keys() == INTERVAL_SCHEMA.keys(), "Interval DataFrame schema mismatch."
         assert self.roster.schema.keys()    == ROSTER_SCHEMA.keys(),   "Roster DataFrame schema mismatch."
+        return self
   
