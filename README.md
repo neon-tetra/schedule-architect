@@ -30,7 +30,7 @@ Chainlit handles the browser.  Each user message starts an agent turn run by the
 
 **The SDK runs the loop.** Tools are typed async functions, with schemas generated from their signatures.  A turn's messages are kept only if the whole turn succeeds.  The UI receives events (text, progress, chart) through one callback, so the loop doesn't depend on Chainlit.
 
-**Solves off the event loop.** The solver runs in a worker thread and reports elapsed time while the user waits.  One solve runs at a time across all users, because each needs several gigabytes of memory.
+**Solves off the event loop.** Each solve runs in its own process, so its memory is freed afterwards, and the app reports elapsed time while the user waits.  One solve runs at a time across all users, because each needs several gigabytes of memory.
 
 **Named solve history.** `ScenarioContext` holds the current roster and the last five solves.  The agent names each run when it calls the solver ("Initial Run", "Add 2 Photo + 2 Floral"), so the agent and user can compare runs by name.
  
@@ -52,7 +52,7 @@ Next:
  
 ## Running it
  
-Requires Python 3.12.  A solve uses about 8 GB of committed memory, so 16 GB of RAM is recommended.
+Requires Python 3.12.  A solve uses about 8 GB of committed memory with the default 6 solver workers (set `SOLVER_WORKERS` to change this), so 16 GB of RAM is recommended.
  
 ```bash
 git clone https://github.com/neon-tetra/schedule-architect.git

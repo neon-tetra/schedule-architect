@@ -11,7 +11,8 @@ from core.frames import ROSTER_SCHEMA
 from core.scenario_context import ScenarioContext
 from core.solve_run import SolveRun
 from solver.erlang import ErlangC
-from solver.scheduler import TIME_LIMIT_SECONDS, build_and_solve
+from solver.job import solve_in_subprocess
+from solver.scheduler import TIME_LIMIT_SECONDS
 
 # shared by all users and held by the solving thread, so a cancelled turn can't let a second solve start
 SOLVE_LOCK = threading.Lock()
@@ -58,7 +59,7 @@ def make_tools(context: ScenarioContext, emit) -> list:
         def solve():
             with SOLVE_LOCK:
                 started.set()
-                return build_and_solve(roster=roster, intervals=intervals)
+                return solve_in_subprocess(roster, intervals)
 
         task = asyncio.create_task(asyncio.to_thread(solve))
         start = None

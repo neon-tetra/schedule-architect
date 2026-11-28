@@ -15,7 +15,7 @@ WARM_START_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(_
 from solver.shift_patterns import flattened_pattern_values, EARLIEST_START_TIME_SLOT, PAD
 
 TIME_LIMIT_SECONDS = 120.0
-WORKERS = int(os.getenv("SOLVER_WORKERS", 4))  # each worker adds memory
+WORKERS = int(os.getenv("SOLVER_WORKERS", 6))  # 4 gave poor schedules; each worker adds memory
 
 TIMING_ENABLED = True  # flip to False to silence every _t(...) call below without deleting them
 
@@ -112,24 +112,13 @@ def build_and_solve(roster: pl.DataFrame, intervals: pl.DataFrame,
     _t("schedules vars created")
 
 
-    # .over(...) scopes the shift to each skillgroup -- without it, the last
-    # template of one skillgroup gets compared against the first template of
-    # the next, which could wrongly force an unrelated skillgroup's template
-    # inactive just because the previous skillgroup's last one was.
-    (schedules
+    (schedules #symmetry break
         .with_columns(pl.col("schedule_active").shift(1).over(["primary_skill", "secondary_skill"])
                         .alias("schedule_active_prev"))
         .filter(pl.col("schedule_active_prev").is_not_null())
         .pipe(problem.add, lambda row: (row["schedule_active_prev"] >= row["schedule_active"],)))
 
-    # lexicographic ordering on the (family, derivation, offset) triple, same
-    # skillgroup scoping as above -- otherwise interchangeable templates
-    # within a skillgroup are free to permute which one picked which shape,
-    # multiplying the search space for no reason. same radix-encoding trick
-    # as the array index, built fresh here since the index formula treats
-    # offset as a subtraction, not a digit: family is the most-significant
-    # digit (base 16*7=112), derivation next (base 7, covering offset's raw
-    # range 0-6), offset least significant.
+
     (schedules
         .with_columns(pl.col("shift_family_var").shift(1).over(["primary_skill", "secondary_skill"])
                         .alias("shift_family_var_prev"),
