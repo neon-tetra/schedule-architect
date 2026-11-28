@@ -1,9 +1,7 @@
 # Schedule Architect
  
 A Claude agent that works through call center staffing problems with a user.  The user directs changes in plain English - the agent drives an Erlang C demand model and a CP-SAT scheduling model, then interprets the results and suggests what to try next.
- 
-A work in progress.  The chat, tools and solver run end to end; charts are next (see [Status](#status)).
- 
+  
 ---
  
 ## What it does
@@ -13,9 +11,7 @@ The app opens on a pre-loaded scenario: a retail call center with six queues (Ac
 ---
  
 ## How it works
- 
-![Container diagram](docs/C4_container.png)
- 
+
 Chainlit handles the browser.  Each user message starts an agent turn run by the Anthropic SDK's tool runner: Claude streams its reply and calls tools to change the roster, run the solver, show a chart or check status until it has an answer.  The solver converts queue volumes into per-interval staffing requirements with Erlang C, then builds a CP-SAT model that assigns start times, breaks, work weeks, and skill blocks to minimize shortfall.
  
 | Folder | Role |
