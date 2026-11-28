@@ -7,6 +7,7 @@ import polars as pl
 from anthropic import beta_async_tool
 from pydantic import BaseModel
 
+from agent import gate
 from core.frames import ROSTER_SCHEMA
 from core.scenario_context import ScenarioContext
 from core.solve_run import SolveRun
@@ -42,7 +43,7 @@ def _solve_summary(run: SolveRun) -> str:
     return f"{_totals(run)}\n\n{by_queue.write_csv(separator='|')}"
 
 
-def make_tools(context: ScenarioContext, emit) -> list:
+def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
     """The agent's tools for one session; emit(kind, data) sends events to the UI."""
 
     @beta_async_tool
@@ -52,6 +53,7 @@ def make_tools(context: ScenarioContext, emit) -> list:
         Args:
             label: Short descriptive name for this run, e.g. "Initial Run" or "Add 2 Photo agents".
         """
+        gate.claim_solve(user_label)
         intervals = pl.concat([ErlangC.requirements_curve(p) for p in context.profiles.iter_rows(named=True)])
         roster = context.roster
         started = threading.Event()

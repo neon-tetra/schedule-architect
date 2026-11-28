@@ -12,12 +12,12 @@ MAX_ITERATIONS = 10
 
 class Session:
 
-    def __init__(self, emit):
+    def __init__(self, emit, label: str):
         context      = ScenarioContext(profiles=DF_QUEUE_PROFILES, roster=DF_STARTING_ROSTER)
         self.emit    = emit
         self.history = []
         self.client  = AsyncAnthropic()
-        self.tools   = make_tools(context, emit)
+        self.tools   = make_tools(context, emit, label)
         # built once, so the cached prefix never changes during a session
         self.system  = f"{SYSTEM_PROMPT}\n\n{context.get_detailed_summary()}"
 

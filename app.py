@@ -2,13 +2,16 @@ import os
 
 import chainlit as cl  # also loads .env, so keep it above the key check
 
+from agent import gate
 from agent.prompts import WELCOME_MESSAGE
 from agent.session import Session
 
 if not os.getenv("ANTHROPIC_API_KEY"):
     raise RuntimeError("ANTHROPIC_API_KEY is not set. Add it to .env locally, or to the host's app settings.")
+gate.phrases()  # fail at startup if PASSPHRASES is missing or malformed
 
-BAR_WIDTH = 20
+BAR_WIDTH    = 20
+ACCESS_ENDED = "This passphrase is no longer active. Please get in touch for a new one."
 
 
 class ChatView:
@@ -57,16 +60,31 @@ class ChatView:
             self.progress = None
 
 
+# registering this turns on Chainlit's login; the username field is ignored
+@cl.password_auth_callback
+async def login(username: str, password: str):
+    label = gate.login(password)
+    return cl.User(identifier=label, display_name="Guest") if label else None
+
+
 @cl.on_chat_start
 async def on_chat_start():
+    label = cl.user_session.get("user").identifier
+    # a login cookie can outlive a removed passphrase
+    if not gate.is_active(label):
+        await cl.Message(content=ACCESS_ENDED).send()
+        return
     view = ChatView()
     cl.user_session.set("view", view)
-    cl.user_session.set("session", Session(view.emit))
+    cl.user_session.set("session", Session(view.emit, label))
     await cl.Message(content=WELCOME_MESSAGE).send()
 
 
 @cl.on_message
 async def on_message(message: cl.Message):
-    view = cl.user_session.get("view")
-    await cl.user_session.get("session").turn(message.content)
-    await view.close_reply()
+    session = cl.user_session.get("session")
+    if session is None:
+        await cl.Message(content=ACCESS_ENDED).send()
+        return
+    await session.turn(message.content)
+    await cl.user_session.get("view").close_reply()

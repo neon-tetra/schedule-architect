@@ -62,7 +62,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
  
-Copy `.env.example` to `.env`, add an `ANTHROPIC_API_KEY`, then start the app with `chainlit run app.py`.
+Copy `.env.example` to `.env` and fill in all three settings, then start the app with `chainlit run app.py`.  Sign in with one of your passphrases.
 
 `pytest` runs the smoke tests, including one full solve of about two minutes.
 

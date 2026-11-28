@@ -26,8 +26,8 @@
                     "placeholder": "me@example.com"
                 },
                 "password": {
-                    "label": "Password",
-                    "required": "password is a required field"
+                    "label": "Passphrase",
+                    "required": "passphrase is a required field"
                 },
                 "actions": {
                     "signin": "Sign In"

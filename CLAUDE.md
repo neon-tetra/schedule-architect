@@ -26,4 +26,5 @@ pytest                               # includes one full solve, about two minute
 
 - Keep code minimal: prefer letting it fail over added error handling and long docstrings.
 - Keep the system prompt and tool list fixed within a session, and only append to history.
+- Access is gated by passphrases (`agent/gate.py`) through Chainlit's password login; solve limits are held in memory.
 - The solver needs several GB of memory; each solve runs in a subprocess (`solver/job.py`), serialized with a lock in `agent/tools.py`.
