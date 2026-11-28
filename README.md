@@ -66,7 +66,6 @@ cd schedule-architect
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pip install git+https://github.com/neon-tetra/dfor
 ```
  
 `pytest` runs the smoke tests.  Those that need the solver are skipped when it can't be imported.

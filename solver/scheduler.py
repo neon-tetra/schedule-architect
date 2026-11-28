@@ -6,16 +6,8 @@ from datetime import datetime
 pl.Config.set_ascii_tables(True)  # Windows console (cp1252) can't render polars' default Unicode table borders
 #from core.frames import INTERVAL_SCHEMA, QUEUE_PROFILE_SCHEMA, ROSTER_SCHEMA
 
-
-try:
-    from dfor import Problem, Snapshot, model_view       # dfor -- importable in place via the venv .pth file, see CLAUDE.md
-    from dfor.report import solved as dfor_solved
-except ImportError:
-
-    import sys
-    sys.path.insert(0, r"C:\neon_tetra\active\dfor")
-    from dfor import Problem, Snapshot, model_view
-    from dfor.report import solved as dfor_solved
+from dfor import Problem, Snapshot, model_view
+from dfor.report import solved as dfor_solved
 
 WARM_START_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                "core", "scenarios", "default_warm_start.dfsnap")
@@ -23,6 +15,10 @@ WARM_START_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(_
 from solver.shift_patterns import flattened_pattern_values, EARLIEST_START_TIME_SLOT, PAD
 
 TIMING_ENABLED = True  # flip to False to silence every _t(...) call below without deleting them
+
+# model views, benchmark log and result CSVs, written to the working directory. Off by default because
+# simultaneous solves would share the same files. Set SOLVER_DEBUG_FILES=1 to turn them on.
+DEBUG_FILES = os.getenv("SOLVER_DEBUG_FILES") == "1"
 
 def _make_timer():
     """Unobtrusive profiling aid -- call _t("label") after a section to print
@@ -250,11 +246,12 @@ def build_and_solve(roster: pl.DataFrame, queues: pl.DataFrame, intervals: pl.Da
     shortfall_vars = [problem.store.get(v) for v in intervals_supply["shortfall_val"]]
     problem.minimize(sum(shortfall_vars))
 
-    frames = problem.to_frames()
-    _t("frames captured (problem.to_frames)")
-    model_view.to_tree_html(frames, "model_view.html")
-    model_view.to_tree_json(frames, "model_view.json")
-    _t("model_view built (html + json)")
+    if DEBUG_FILES:
+        frames = problem.to_frames()
+        _t("frames captured (problem.to_frames)")
+        model_view.to_tree_html(frames, "model_view.html")
+        model_view.to_tree_json(frames, "model_view.json")
+        _t("model_view built (html + json)")
 
     # ---- warm start: standard run vs generating the snapshot ----
     # Standard run (default): hint the solver from the committed snapshot, let it repair a hint that a roster edit
@@ -279,7 +276,8 @@ def build_and_solve(roster: pl.DataFrame, queues: pl.DataFrame, intervals: pl.Da
     solver.parameters.log_search_progress = True
     status = problem.solve(solver)
     print(f"Solver status: {solver.status_name(status)}")
-    _log_benchmark("Whole roster initial benchmark", status, solver, frames)
+    if DEBUG_FILES:
+        _log_benchmark("Whole roster initial benchmark", status, solver, frames)
 
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         #problem.snapshot(solver).save(WARM_START_PATH)                     # GENERATE
@@ -291,10 +289,11 @@ def build_and_solve(roster: pl.DataFrame, queues: pl.DataFrame, intervals: pl.Da
         resolved_supply = dfor_solved(intervals_supply, problem, solver)
         print(resolved_schedules)
         print(resolved_supply)
-        resolved_schedules.write_csv("resolved_schedules.csv")
-        # CSV can't hold the nested per-contributor list -- that's debug
-        # detail anyway, drop it for the export.
-        resolved_supply.drop("schedule_interval_contribution_list").write_csv("resolved_supply.csv")
+        if DEBUG_FILES:
+            resolved_schedules.write_csv("resolved_schedules.csv")
+            # CSV can't hold the nested per-contributor list -- that's debug
+            # detail anyway, drop it for the export.
+            resolved_supply.drop("schedule_interval_contribution_list").write_csv("resolved_supply.csv")
         result = resolved_supply
     else:
         # ---- unhappy path: infeasibility analysis ----

@@ -1,5 +1,6 @@
 anthropic==0.105.2
 chainlit==2.11.1
+dfor==0.1.0
 ortools==9.15.6755
 pandas==3.0.3
 plotly==6.7.0
