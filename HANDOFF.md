@@ -2,14 +2,38 @@
 
 ## Where things stand
 
-- **Branch:** `results-and-charts`, merged to `main`.
-- **App:** shut down. Image `v6`, revision `schedule-architect--0000006`, deployed 2026-11-29.
+- **Branch:** `main`. **App:** live, image `v8`, revision `schedule-architect--0000007`, deployed 2026-11-29.
 - **Plan:** `ROADMAP.md` (design, steps, pinned items).
-- **Done:** roadmap steps 1 to 6: stored frames, views, run summary, drill-down, charts and the tour guide prompt.
-- **In progress:** solve containers. The code is written and checked against a pretend Azure, with one real solve through the worker; it has never created a real container. See `ROADMAP.md`.
-- **Next:** test it against Azure, then the model rewrite, then the demo video.
-- **Known problem:** edited rosters can solve badly on small machines. In the cloud benchmark the 629.5 hour cross-training result became about 290.
+- **Done:** roadmap steps 1 to 6 (stored frames, views, run summary, drill-down, charts, tour guide prompt) and solve containers.
+- **Next:** see "After V1" in `ROADMAP.md`.
 - **Pending polish:** chart colors and formatting, Chainlit's logo, avatar and button colors, and `docs/C4_container.png` (its `.puml` source is current).
+
+## Deployment
+
+| Part | Setting |
+|---|---|
+| Web app | Container App `schedule-architect` in `schedule-architect-rg`, 0.5 vCPU / 1 GiB, 0 to 1 replicas |
+| Solve worker | Container Instance `schedule-solver` in `schedule-solver-rg`, 8 vCPU / 16 GB, created by the app |
+| Registry | `neontetraschedarch` |
+| Identities | The app's system identity may manage containers in `schedule-solver-rg`; the worker pulls its image as `schedule-solver-pull` |
+| Budgets | $50 a month on the app group, $25 on the worker group, alerts only |
+
+To release, build and push `:vN`, then point **both** the app and the worker at it:
+
+```
+az containerapp update -g schedule-architect-rg -n schedule-architect --image <registry>/schedule-architect:vN --set-env-vars ACI_IMAGE=<registry>/schedule-architect:vN
+```
+
+To take the app offline, use `az containerapp revision deactivate` (and `activate` to restore) with the group, name and revision.
+
+The subscription's 10 core quota fits one worker, so Azure solves from a development machine fail while the live worker is up. Give a development run its own `ACI_NAME`.
+
+## Verified live, 2026-11-29
+
+- A headless walkthrough ran two solves (starting roster, then a roster change) with charts and no errors.
+- The worker was ready 23 s after sign-in and exited 5 minutes after the last message.
+- The web app scaled to zero about 6 minutes after the browser closed; the next page load took 28 s.
+- With the browser closed, both stop by themselves. An open tab is the likely reason the older deployment stayed up (not tested).
 
 ## Stored per run
 
@@ -38,11 +62,3 @@ Shift family, variant and start offset are codes; `solver/shift_patterns.py` map
 - Both solves, the status lines and `get_results` worked.
 - The agent used only the `coverage` view, yet stated causes. The tour guide prompt now asks it to check `activity` and `shifts` first.
 - Adding six secondary skills gave a worse result (1282 against 1240, still falling at the time limit). See the model rewrite notes in `ROADMAP.md`.
-
-## Restoring the app
-
-```
-az containerapp revision activate --name schedule-architect --resource-group schedule-architect-rg --revision schedule-architect--0000006
-```
-
-Use `deactivate` with the same arguments when finished. It has not been seen to scale to zero on its own.

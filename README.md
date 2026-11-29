@@ -46,7 +46,7 @@ Chainlit handles the browser.  Each user message starts an agent turn run by the
 Working: streamed chat, the guided prompt, roster changes, solves with live progress, solve history, drill-down into results with estimated service level, summary, coverage, heatmap, comparison and schedule charts, Erlang C demand curves, the CP-SAT model, and a passphrase-gated deployment on Azure Container Apps.
 
 Next:
-- Solve jobs in their own containers, on larger hardware
+- Opening the tour with a saved first solve, and putting service level and cost up front
 - A rewrite of the schedule model: results for edited rosters can be poor within the time limit
 - A small library of named, parameterized constraint templates the agent can select and configure at runtime (e.g. *"at least one Photo agent starting at 8am every day"*)
  

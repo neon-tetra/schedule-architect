@@ -83,14 +83,22 @@ A working video demo is recorded and distributed after these steps, before the m
 
 Search starts about 17.5 s in at either size, and the container took about 64 s from request to running. The development machine (5.9 GB usable) gave 629.5 on the cross-training roster, so don't judge solve quality there.
 
+**Live** since 2026-11-29. The web app (0.5 vCPU / 1 GiB) and the worker both stop when unused.
+
 **To do**
 
-- Push an image, create the resource group and test from a development machine.
-- Give the app a managed identity (create and delete the container group, pull the image).
-- Shrink the web app and find out why it hasn't scaled to zero.
-- Guardrails: a monthly spending cutoff and session limits.
 - Check the 60 s limit on more rosters.
+- Replacing an exited worker mid-session is checked only against the pretend Azure.
+- Session limits that survive a restart (solve counts reset when the app sleeps).
 - The app reaches the worker over plain HTTP with a one-off token; add TLS or private networking if the data ever matters.
+
+## After V1
+
+1. Save the starting roster's solved frames in the repo and load them as the first run, so the tour opens with charts and no wait.
+2. Make service level and cost the focus of summaries, charts and the prompt.
+3. Record the demo video.
+4. Model rewrite (above), including breaks that fall at the same time for everyone on a shift.
+5. Chart colors, Chainlit logo and theming, the C4 diagram.
 
 ## Pinned
 
