@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schedule Architect · neon-tetra</title>
+<meta name="description" content="A Claude agent that works through call center staffing problems with you.">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --nt-ground: #FFFFFF; --nt-ink: #1A2350; --nt-ink-2: #5E6575; --nt-dorsal: #2F4FC4;
+    --nt-aqua: #3CC6E0; --nt-aqua-text: #0E7C93; --nt-aqua-tint: #C6EEF6; --nt-red: #E8262A;
+    --nt-red-text: #C8191E; --nt-line: #DDE1E8; --nt-panel: #F1F3F6;
+    --nt-font-display: "DotGothic16", "Courier New", monospace;
+    --nt-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --nt-font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    font: 16px/1.55 var(--nt-font-body); color: var(--nt-ink);
+    background-color: var(--nt-ground);
+    /* dot grid, kept faint so it reads as texture */
+    background-image: radial-gradient(#EEF0F4 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  a { color: var(--nt-dorsal); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--nt-aqua-text); outline-offset: 2px; }
+  .wordmark { padding: 24px 32px; font: 20px var(--nt-font-display); }
+  .tiles { position: fixed; top: 0; right: 0; width: min(330px, 45vw); z-index: -1; }
+  main { flex: 1; display: grid; place-content: center; padding: 32px 24px; }
+  .panel { width: min(440px, calc(100vw - 48px)); padding: 32px; background: var(--nt-ground); border: 1px solid var(--nt-line); }
+  h1 { margin: 0 0 8px; font: 600 28px/1.25 var(--nt-font-body); }
+  p { margin: 0 0 24px; color: var(--nt-ink-2); font-size: 15px; }
+  label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: var(--nt-ink-2); }
+  .row { display: flex; gap: 8px; }
+  input, button { height: 42px; border-radius: 3px; font-size: 15px; }
+  input { flex: 1; min-width: 0; padding: 0 12px; font-family: var(--nt-font-mono); color: var(--nt-ink); background: var(--nt-panel); border: 1px solid var(--nt-line); }
+  button { padding: 0 20px; font-family: var(--nt-font-body); font-weight: 500; color: #FFFFFF; background: var(--nt-dorsal); border: 0; cursor: pointer; }
+  button:hover { background: var(--nt-ink); }
+  button:disabled { background: var(--nt-ink-2); cursor: wait; }
+  #status { min-height: 20px; margin: 12px 0 0; font-size: 13px; }
+  #status.error { color: var(--nt-red-text); }
+  footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 24px; padding: 24px; font-size: 13px; color: var(--nt-ink-2); }
+</style>
+</head>
+<body>
+
+<div class="wordmark">neon-tetra</div>
+
+<svg class="tiles" viewBox="0 0 330 198" aria-hidden="true">
+  <g fill="#3CC6E0" opacity=".55">
+    <path d="M286 0h16v16h-16zM308 22h16v16h-16zM264 22h16v16h-16zM286 44h16v16h-16zM220 0h16v16h-16zM308 66h16v16h-16zM242 66h16v16h-16zM286 110h16v16h-16z"/>
+  </g>
+  <g fill="#C6EEF6" opacity=".8">
+    <path d="M308 0h16v16h-16zM264 0h16v16h-16zM286 22h16v16h-16zM308 44h16v16h-16zM242 22h16v16h-16zM220 44h16v16h-16zM176 0h16v16h-16zM264 88h16v16h-16zM308 110h16v16h-16zM176 44h16v16h-16zM110 0h16v16h-16zM198 88h16v16h-16zM286 154h16v16h-16zM308 176h16v16h-16zM44 22h16v16h-16z"/>
+  </g>
+  <path fill="#E8262A" opacity=".55" d="M264 44h16v16h-16z"/>
+</svg>
+
+<main>
+  <div class="panel">
+    <h1>Schedule Architect</h1>
+    <p>A Claude agent that works through call center staffing problems with you, using an optimizer to build and compare weekly schedules.</p>
+    <form id="gate">
+      <label for="phrase">Passphrase</label>
+      <div class="row">
+        <input id="phrase" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        <button type="submit">Enter</button>
+      </div>
+      <div id="status" role="status"></div>
+    </form>
+    <noscript><p>This page needs JavaScript. You can also <a href="https://schedule-architect-app.neon-tetra.com">sign in on the app</a>.</p></noscript>
+  </div>
+</main>
+
+<footer>
+  <span>Andrew Cantu-Donaldson</span>
+  <span>San Antonio, TX</span>
+  <a href="mailto:andrew@neontetra.co">andrew@neontetra.co</a>
+  <a href="https://www.linkedin.com/in/andrew-cantu-donaldson/" rel="me noopener">LinkedIn</a>
+  <a href="https://github.com/neon-tetra" rel="me noopener">GitHub</a>
+</footer>
+
+<script>
+  const APP = "https://schedule-architect-app.neon-tetra.com";
+  const form = document.getElementById("gate");
+  const input = document.getElementById("phrase");
+  const button = form.querySelector("button");
+  const status = document.getElementById("status");
+
+  function show(text, isError = false) {
+    status.textContent = text;
+    status.className = isError ? "error" : "";
+  }
+
+  // the app sleeps when idle, so start waking it while the visitor types
+  input.addEventListener("focus", () => fetch(APP + "/health", { mode: "no-cors" }).catch(() => {}), { once: true });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    show("Checking...");
+    const slow = setTimeout(() => show("Starting up the app. This can take about a minute."), 3000);
+    try {
+      const response = await fetch(APP + "/login", {
+        method: "POST",
+        credentials: "include",
+        body: new URLSearchParams({ username: "guest@neon-tetra.com", password: input.value }),
+      });
+      if (response.ok) {
+        show("Opening the app...");
+        location.assign(APP);
+        return;
+      }
+      show(response.status === 401
+        ? "That passphrase didn't work. After several tries, wait a minute."
+        : "The app isn't ready yet. Please try again in a moment.", true);
+    } catch {
+      show("Couldn't reach the app. Please try again, or email me.", true);
+    } finally {
+      clearTimeout(slow);
+    }
+    button.disabled = false;
+  });
+
+  // re-enable the form when someone comes back with the browser's back button
+  window.addEventListener("pageshow", () => { button.disabled = false; show(""); });
+</script>
+</body>
+</html>
