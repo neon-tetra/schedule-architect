@@ -5,7 +5,7 @@ from core.frames import QUEUE_PROFILE_SCHEMA, INTERVAL_SCHEMA
 class ErlangC:
 
     TARGET_SL = 0.8
-    SHRINKAGE = 0.2
+    SHRINKAGE = 0.0  # lunch and breaks are already in the shift patterns; absence and training are not modelled
     ANSWER_WITHIN_SECONDS = 20.0
 
     @classmethod

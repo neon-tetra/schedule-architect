@@ -216,7 +216,7 @@ def build_and_solve(roster: pl.DataFrame, intervals: pl.DataFrame,
                                     sum(row["schedule_interval_contribution_list"]),),)
         .pipe(problem.new_int_var, "shortfall_val", lb=0, ub=SCALED_UB)
         .pipe(problem.add_max_equality, lambda row: (row["shortfall_val"],
-                                                     row["demand"] - row["supply_val"],
+                                                     2 * row["demand"] - row["supply_val"],  # supply counts a working agent as 2
                                                      0),))
     _t("supply/shortfall constraints applied")
 
