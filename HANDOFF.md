@@ -3,6 +3,7 @@
 ## Where things stand
 
 - **Branch:** `results-and-charts`, merged to `main`.
+- **App:** live on image `v6`, revision `schedule-architect--0000006`, deployed 2026-11-29. Deactivate it when finished.
 - **Plan:** `ROADMAP.md` (design, steps, pinned items).
 - **Done:** roadmap steps 1 to 6: stored frames, views, run summary, drill-down, charts and the tour guide prompt.
 - **Next:** run solve jobs in their own containers on larger hardware, then the model rewrite, then the demo video.
@@ -40,7 +41,7 @@ Shift family, variant and start offset are codes; `solver/shift_patterns.py` map
 ## Restoring the app
 
 ```
-az containerapp revision activate --name schedule-architect --resource-group schedule-architect-rg --revision schedule-architect--0000005
+az containerapp revision activate --name schedule-architect --resource-group schedule-architect-rg --revision schedule-architect--0000006
 ```
 
 Use `deactivate` with the same arguments when finished. It has not been seen to scale to zero on its own.
