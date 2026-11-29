@@ -35,7 +35,7 @@ Chainlit handles the browser.  Each user message starts an agent turn run by the
 
 **Solves off the event loop.** Each solve runs in its own process, so its memory is freed afterwards, and the app reports elapsed time while the user waits.  One solve runs at a time across all users, because each needs several gigabytes of memory.
 
-**Named solve history.** `ScenarioContext` holds the current roster and the last five solves.  The agent names each run when it calls the solver ("Initial Run", "Add 2 Photo + 2 Floral"), so the agent and user can compare runs by name.
+**Named solve history.** `ScenarioContext` holds the current roster and the last twenty solves.  The agent names each run when it calls the solver ("Initial Run", "Add 2 Photo + 2 Floral"), so the agent and user can compare runs by name.
  
 **Model written with dfor.** The CP-SAT model is built with [dfor](https://github.com/neon-tetra/dfor), so variables and constraints are created as Polars pipelines over named data.  The model reads like data transformation code, and every constraint carries a name, so infeasibility diagnosis (QuickXplain) reports conflicts in scheduling terms instead of variable indices.
  

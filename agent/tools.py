@@ -7,7 +7,7 @@ import polars as pl
 from anthropic import beta_async_tool
 from pydantic import BaseModel
 
-from agent import gate
+from agent import gate, results
 from core.frames import ROSTER_SCHEMA
 from core.scenario_context import ScenarioContext
 from core.solve_run import SolveRun
@@ -17,6 +17,9 @@ from solver.scheduler import TIME_LIMIT_SECONDS
 
 # shared by all users and held by the solving thread, so a cancelled turn can't let a second solve start
 SOLVE_LOCK = threading.Lock()
+
+
+Day = Literal["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 
 class RosterEntry(BaseModel):
@@ -30,25 +33,13 @@ def _roster_text(roster: pl.DataFrame) -> str:
     return f"Roster ({roster['count'].sum()} agents)\n{table}"
 
 
-def _totals(run: SolveRun) -> str:
-    return (f"{run.run_id} '{run.label}': shortfall {run.intervals['shortfall'].sum()} "
-            f"of {run.intervals['demand'].sum()} required agent-intervals")
-
-
-# placeholder summary until the results logic is designed
-def _solve_summary(run: SolveRun) -> str:
-    by_queue = (run.intervals.group_by("skill")
-        .agg(pl.col("demand").sum(), pl.col("shortfall").sum())
-        .sort("shortfall", descending=True))
-    return f"{_totals(run)}\n\n{by_queue.write_csv(separator='|')}"
-
-
 def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
     """The agent's tools for one session; emit(kind, data) sends events to the UI."""
 
     @beta_async_tool
     async def run_solve(label: str) -> str:
-        """Run the schedule optimizer on the current roster and return the shortfall by queue. Takes about two minutes.
+        """Run the schedule optimizer on the current roster. Returns totals by queue and shortfall by day and queue.
+        Takes about two minutes.
 
         Args:
             label: Short descriptive name for this run, e.g. "Initial Run" or "Add 2 Photo agents".
@@ -77,7 +68,7 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
 
         run = SolveRun(run_id=context.next_run_id(), label=label, roster=roster, **solved)
         context.add_solve(run)
-        return _solve_summary(run)
+        return results.run_summary(context, run)
 
     @beta_async_tool
     async def define_roster(entries: list[RosterEntry]) -> str:
@@ -86,12 +77,38 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
         Args:
             entries: One entry per skill group: primary queue id, optional secondary queue id, agent count.
         """
-        known = set(context.profiles["id"])
-        unknown = {s for e in entries for s in (e.primary_skill, e.secondary_skill) if s} - known
-        if unknown:
-            raise ValueError(f"Unknown queue ids {sorted(unknown)}; valid ids are {sorted(known)}")
+        context.check_queue(*[s for e in entries for s in (e.primary_skill, e.secondary_skill)])
         context.update_roster(pl.DataFrame([e.model_dump() for e in entries], schema=ROSTER_SCHEMA))
         return _roster_text(context.roster)
+
+    @beta_async_tool
+    async def get_results(run_id: str, view: Literal["coverage", "activity", "shifts"],
+                          by: list[Literal["queue", "day", "hour", "interval", "group"]] | None = None,
+                          queue: str | None = None, day: Day | None = None,
+                          start: int | None = None, end: int | None = None,
+                          sort: Literal["time", "short"] = "time", compare_to: str | None = None) -> str:
+        """Look into a solve run. Call it several times, narrowing down, to find why a queue is short.
+
+        Args:
+            run_id: The solve run to read, e.g. "run_01".
+            view: "coverage" is where and how badly: calls, required, scheduled, short, surplus and service level.
+                "activity" is why: what the agents skilled for one queue are doing (on it, on break, on their
+                other queue, at lunch, off shift, day off). "shifts" is what the optimizer chose: each shift's
+                skill group, headcount, days, hours, breaks and queue blocks.
+            by: Grouping levels, combined in order. coverage: queue (default), day, hour, interval.
+                activity: day, hour (default), interval, group. Not used by shifts. Use interval only when half
+                hour detail matters. An empty list gives one total row.
+            queue: Queue id to filter to. Required for activity; for activity and shifts it selects the agents
+                skilled for the queue.
+            day: One day to filter to.
+            start: First hour of the day to include, 8 to 19.
+            end: Hour to stop before, 9 to 20.
+            sort: coverage only: "short" puts the largest shortfall first.
+            compare_to: coverage only: another run id, to show the change from it.
+        """
+        text = results.results_text(context, run_id, view, by, queue, day, start, end, sort, compare_to)
+        await emit("status", results.status_line(run_id, view, by, queue, day, start, end, compare_to))
+        return text
 
     @beta_async_tool
     async def show_chart(kind: Literal["coverage", "summary"], run_id: str, queue: str | None = None) -> str:
@@ -108,7 +125,7 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
     @beta_async_tool
     async def query_status() -> str:
         """Get the current roster and the totals of recent solve runs."""
-        runs = "\n".join(_totals(r) for r in context.recent_solves()) or "No solves yet."
+        runs = "\n".join(results.run_totals(context, r) for r in context.recent_solves()) or "No solves yet."
         return f"{_roster_text(context.roster)}\nRecent runs\n{runs}"
 
-    return [run_solve, define_roster, show_chart, query_status]
+    return [run_solve, define_roster, get_results, show_chart, query_status]

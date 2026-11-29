@@ -52,6 +52,23 @@ class ErlangC:
         )
 
     @classmethod
+    def achieved_service_level(cls, calls: float, aht_seconds: float, agents: float) -> float:
+        """Service level of one half hour with the agents scheduled. Breaks make agents fractional,
+        so it interpolates between whole agents; at or below the offered load it is 0."""
+        if calls <= 0:
+            return 1.0
+
+        arrival_rate = calls / 1800.0  # calls per second
+
+        def at(whole: int) -> float:
+            if whole <= arrival_rate * aht_seconds:
+                return 0.0
+            return cls.service_level(arrival_rate, aht_seconds, whole, cls.ANSWER_WITHIN_SECONDS)
+
+        low = math.floor(agents)
+        return at(low) + (agents - low) * (at(low + 1) - at(low))
+
+    @classmethod
     def minimum_agents(
         cls,
         arrival_rate: float,

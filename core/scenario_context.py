@@ -4,7 +4,7 @@ from core.solve_run import SolveRun
 from core.frames import QUEUE_PROFILE_SCHEMA, ROSTER_SCHEMA
 from solver.erlang import ErlangC
 
-MAX_SOLVE_HISTORY = 5
+MAX_SOLVE_HISTORY = 20
 
 class ScenarioContext:
 
@@ -34,6 +34,18 @@ class ScenarioContext:
 
     def recent_solves(self) -> list[SolveRun]:
         return list(self._solves)
+
+    def get_run(self, run_id: str) -> SolveRun:
+        runs = {run.run_id: run for run in self._solves}
+        if run_id not in runs:
+            raise ValueError(f"Unknown run id '{run_id}'; available runs are {list(runs) or 'none yet'}")
+        return runs[run_id]
+
+    def check_queue(self, *queues: str | None):
+        known = set(self.profiles["id"])
+        unknown = {q for q in queues if q} - known
+        if unknown:
+            raise ValueError(f"Unknown queue ids {sorted(unknown)}; valid ids are {sorted(known)}")
 
     # ── Dynamic prompt content ────────────────────────────────────────────────
 

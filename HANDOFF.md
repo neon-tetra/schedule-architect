@@ -23,16 +23,12 @@ Shift family, variant and start offset are codes; `solver/shift_patterns.py` map
 - One solve of the default roster through `solve_in_subprocess` returned the shapes above. `contributions` sums to `intervals.supply`, shortfall equals `max(2 * demand - supply, 0)`, and every skill group's headcount is assigned.
 - That run: feasible, shortfall 1240 of 6298 required half-agent units (19.7%).
 
-## Next: views (to be discussed before code)
+## Views and drill-down
 
-What to decode, aggregate and add, and how to present it to the agent and the user. Direction agreed so far:
-
-- A coarse summary after each solve: queue totals, and shortfall by day and queue.
-- A drill-down tool with filters, and a chart tool taking the same filters.
-- A short status message per tool call, shown to the user.
-- Charts in the light theme, replacing `presentation/`.
-
-Open: how much code precomputes versus how much the agent works out by drilling down.
+- `core/views.py` builds coverage, activity and shifts; `agent/results.py` turns them into text, the run summary and status lines. `get_results` is registered in `agent/tools.py`.
+- Checked against one saved solve: activity reconciles with coverage, activity states add up to eligible headcount, and total shortfall matches the stored frame.
+- Not yet tried: a live chat session, so the agent's use of the tool and the status lines in the browser are untested.
+- Next: charts, then the words (the system prompt does not yet encourage investigating with several calls). A turn allows 25 tool iterations and a session keeps 20 runs.
 
 ## Restoring the app
 

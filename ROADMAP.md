@@ -63,7 +63,6 @@ Solver frames are stored as returned. Views (`core/views.py`) decode and aggrega
 | No shift covers 19:30–20:00 (latest ends 19:30, so `scheduler.py` keeps slots 16–38 of 16–39) | Revisit later |
 | Change-based roster tool (`adjust_roster`) in place of `define_roster` | Medium priority |
 | Message limit per passphrase | Before wider distribution |
-| Keep more than five runs per session | With step 4 |
 | Compaction or clearing old tool results | Only if sessions get long |
 | Roster cost beside run comparisons | Maybe |
 | Weight the solver's shortfall by its service level cost | If the two often disagree |

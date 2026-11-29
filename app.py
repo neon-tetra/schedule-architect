@@ -30,6 +30,9 @@ class ChatView:
         elif kind == "progress":
             await self.close_reply()
             await self.show_progress(data)
+        elif kind == "status":
+            await self.close_reply()
+            await cl.Message(content=f"*{data}*").send()
         elif kind == "chart":
             await self.close_reply()
             target = data["queue"] or "all queues"

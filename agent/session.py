@@ -7,7 +7,7 @@ from core.scenarios.default import DF_QUEUE_PROFILES, DF_STARTING_ROSTER
 
 MODEL          = "claude-sonnet-5-5"
 MAX_TOKENS     = 16000
-MAX_ITERATIONS = 10
+MAX_ITERATIONS = 25
 
 
 class Session:
