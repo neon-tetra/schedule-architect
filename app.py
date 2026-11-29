@@ -35,8 +35,8 @@ class ChatView:
             await cl.Message(content=f"*{data}*").send()
         elif kind == "chart":
             await self.close_reply()
-            element = cl.CustomElement(name="Chart", props=data, display="inline")  # public/elements/Chart.jsx
-            await cl.Message(content="", elements=[element]).send()
+            element = cl.CustomElement(name="Chart", props=data["props"], display="inline")  # public/elements/Chart.jsx
+            await cl.Message(content=data["intro"], elements=[element]).send()
 
     async def close_reply(self):
         if self.reply:

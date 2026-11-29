@@ -112,7 +112,7 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
         return text
 
     @beta_async_tool
-    async def show_chart(kind: Literal["summary", "coverage", "heatmap", "comparison", "schedule"], run_id: str,
+    async def show_chart(kind: Literal["summary", "coverage", "heatmap", "comparison", "schedule"], run_id: str, intro: str,
                          queue: str | None = None, day: Day | None = None,
                          start: int | None = None, end: int | None = None,
                          compare_to: str | None = None) -> str:
@@ -126,6 +126,8 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
                 is the shifts themselves: a half hour timeline of who works, breaks and lunches, with heads
                 scheduled, plus a table of shift types; the user can switch queue and day.
             run_id: The solve run to chart, e.g. "run_01".
+            intro: The paragraph the user reads directly above this chart, written to them: the finding it
+                supports and what to look for. Markdown. This is the only place for text leading into the chart.
             queue: Queue id. For coverage, heatmap and schedule it is the opening selection.
             day: One day. For coverage, heatmap and schedule it is the opening selection.
             start: First hour of the day to include, 8 to 19.
@@ -133,9 +135,9 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
             compare_to: comparison only, and required for it: the earlier run to compare against.
         """
         chart = charts.build(context, kind, run_id, queue, day, start, end, compare_to)
-        await emit("chart", chart)
-        return (f"The user now sees a {kind} chart of {run_id}. You can't see it: take any numbers you mention "
-                f"from get_results.")
+        await emit("chart", {"intro": intro, "props": chart})
+        return (f"The user now sees your intro with a {kind} chart of {run_id} under it. Don't repeat the intro. "
+                f"Continue with another chart or close the reply.")
 
     @beta_async_tool
     async def query_status() -> str:

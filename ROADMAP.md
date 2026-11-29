@@ -47,14 +47,14 @@ Solver frames are stored as returned. Views (`core/views.py`) decode and aggrega
 
 ## Steps
 
-Steps 1 to 5 are done.
+Steps 1 to 6 are done.
 
 1. **Store solver frames:** return coverage and shift frames through the solve subprocess and keep them on the run.
 2. **Views:** coverage, activity and shifts.
 3. **Run summary:** the new `run_solve` result.
 4. **Drill-down:** `get_results`, and status messages in the chat.
 5. **Charts:** a custom React element (`public/elements/Chart.jsx`) fed by `core/charts.py`, in the light theme. Colors and formatting get a later pass.
-6. **Words:** system prompt, welcome message, tool descriptions and error text, reviewed together. Try `medium` effort, and avoid narrating a step twice.
+6. **Words:** system prompt, welcome message, tool descriptions and error text, reviewed together. The prompt casts the agent as a tour guide, `show_chart` carries each chart's lead-in text, and effort is `medium`.
 7. **Check and deploy:** a few questions with known answers, a full walkthrough, then a new image.
 
 A working video demo is recorded and distributed after these steps, before the model rewrite.

@@ -29,7 +29,7 @@ Chainlit handles the browser.  Each user message starts an agent turn run by the
  
 ## Design notes
  
-**One fixed prompt.** The session is a guided walkthrough (introduction, exploration, wrap-up).  A single system prompt describes all three phases and Claude judges where the user is.  The prompt and tool list never change during a session and history is only appended to, so the conversation is cached.
+**One fixed prompt.** The session is a guided tour (introduction, exploration, wrap-up) with the agent in character as an analyst's assistant, weaving charts into what it says.  A single system prompt describes all three phases and Claude judges where the user is.  The prompt and tool list never change during a session and history is only appended to, so the conversation is cached.
 
 **The SDK runs the loop.** Tools are typed async functions, with schemas generated from their signatures.  A turn's messages are kept only if the whole turn succeeds.  The UI receives events (text, progress, chart) through one callback, so the loop doesn't depend on Chainlit.
 
