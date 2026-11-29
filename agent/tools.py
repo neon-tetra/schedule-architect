@@ -75,7 +75,7 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
         solved = await task
         await emit("progress", {"label": label, "done": True})
 
-        run = SolveRun(run_id=context.next_run_id(), label=label, intervals=solved, roster=roster)
+        run = SolveRun(run_id=context.next_run_id(), label=label, roster=roster, **solved)
         context.add_solve(run)
         return _solve_summary(run)
 

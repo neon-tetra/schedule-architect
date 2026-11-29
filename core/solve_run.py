@@ -7,9 +7,10 @@ class SolveRun(BaseModel):
     
     run_id:    str
     label:     str
-    intervals: pl.DataFrame
     roster:    pl.DataFrame
-    #pydantic config - allow arbitrary types in model_config
+    # solver results, as build_and_solve returns them
+    intervals: pl.DataFrame
+    schedules: pl.DataFrame   # one row per shift and day
 
 
     @model_validator(mode="after")

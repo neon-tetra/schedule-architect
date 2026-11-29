@@ -64,7 +64,7 @@ def _log_benchmark(label, status, solver, frames, path="benchmark_log.csv"):
 
 
 def build_and_solve(roster: pl.DataFrame, intervals: pl.DataFrame,
-                    time_limit: float = TIME_LIMIT_SECONDS) -> pl.DataFrame:
+                    time_limit: float = TIME_LIMIT_SECONDS) -> dict[str, pl.DataFrame]:
     model = cp_model.CpModel()
     problem = Problem(model)
     SCALED_UB = 50
@@ -263,7 +263,10 @@ def build_and_solve(roster: pl.DataFrame, intervals: pl.DataFrame,
         dfor_solved(schedules, problem, solver).write_csv("resolved_schedules.csv")
         supply.drop("schedule_interval_contribution_list").write_csv("resolved_supply.csv")
 
-    return (supply
-        .select("day", "slot", "skill", "demand",
-                pl.col("supply_val").alias("supply"), pl.col("shortfall_val").alias("shortfall"))
-        .sort("skill", "day", "slot"))
+    return {
+        "intervals": (supply
+            .select("day", "slot", "skill", "demand",
+                    pl.col("supply_val").alias("supply"), pl.col("shortfall_val").alias("shortfall"))
+            .sort("skill", "day", "slot")),
+        "schedules": dfor_solved(schedules_x_days, problem, solver),
+    }
