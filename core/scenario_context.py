@@ -50,7 +50,6 @@ class ScenarioContext:
     # ── Dynamic prompt content ────────────────────────────────────────────────
 
     def get_detailed_summary(self) -> str:
-        # Subject to change: results still need to be tied to the service level target.
         queues = self.profiles.select("id", "weekly_volume", "aht_seconds", "monthly_cost")
         roster = self.roster.with_columns(pl.col("secondary_skill").fill_null("none"))
         return "\n".join([

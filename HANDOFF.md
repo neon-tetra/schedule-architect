@@ -1,10 +1,11 @@
-# Handoff, 2026-11-28
+# Handoff, 2026-11-29
 
 ## Where things stand
 
 - **Branch:** `results-and-charts`. It also carries the landing page tagline commit, which is not on `origin/main`, so the live page does not show the tagline until it is merged.
 - **Plan:** `ROADMAP.md` (design, steps, pinned items).
-- **Done:** step 1. `build_and_solve` returns `intervals` and `schedules`; both cross the solve subprocess and are stored on `SolveRun` with `roster`.
+- **Done:** roadmap steps 1 to 4: stored frames, views, run summary and drill-down.
+- **Next:** step 5, charts. `show_chart` is a placeholder and `presentation/` still expects an older `SolveRun`.
 - **App:** shut down (all Azure revisions inactive). The deployed image predates this branch.
 
 ## Stored per run
@@ -27,8 +28,13 @@ Shift family, variant and start offset are codes; `solver/shift_patterns.py` map
 
 - `core/views.py` builds coverage, activity and shifts; `agent/results.py` turns them into text, the run summary and status lines. `get_results` is registered in `agent/tools.py`.
 - Checked against one saved solve: activity reconciles with coverage, activity states add up to eligible headcount, and total shortfall matches the stored frame.
-- Not yet tried: a live chat session, so the agent's use of the tool and the status lines in the browser are untested.
-- Next: charts, then the words (the system prompt does not yet encourage investigating with several calls). A turn allows 25 tool iterations and a session keeps 20 runs.
+- A turn allows 25 tool iterations and a session keeps 20 runs.
+
+## Live session, 2026-11-29
+
+- Both solves, the status lines and `get_results` worked.
+- The agent used only the `coverage` view, yet stated causes. For the words step: the prompt does not yet encourage investigating with `activity` and `shifts`.
+- Adding six secondary skills gave a worse result (1282 against 1240, still falling at the time limit). See the model rewrite notes in `ROADMAP.md`.
 
 ## Restoring the app
 

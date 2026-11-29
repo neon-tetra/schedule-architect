@@ -47,6 +47,8 @@ Solver frames are stored as returned. Views (`core/views.py`) decode and aggrega
 
 ## Steps
 
+Steps 1 to 4 are done.
+
 1. **Store solver frames:** return coverage and shift frames through the solve subprocess and keep them on the run.
 2. **Views:** coverage, activity and shifts.
 3. **Run summary:** the new `run_solve` result.
@@ -55,14 +57,25 @@ Solver frames are stored as returned. Views (`core/views.py`) decode and aggrega
 6. **Words:** system prompt, welcome message, tool descriptions and error text, reviewed together. Try `medium` effort, and avoid narrating a step twice.
 7. **Check and deploy:** a few questions with known answers, a full walkthrough, then a new image.
 
+A working video demo is recorded and distributed after these steps, before the model rewrite.
+
+## After this roadmap
+
+- **Separate solve containers:** run solve jobs outside the app, on much larger hardware.
+- **Model rewrite.** An edited roster starts from a poor repaired warm start and can still be improving at the time limit, while the default roster replays a one hour snapshot, so edits can look worse than they are. To address there:
+  - a warm start that stays feasible when headcounts change;
+  - the cost of presolve (about 30 of the 120 seconds);
+  - the limit of two shifts per skill group, which means added skills don't strictly add options;
+  - lower bounds too weak to show how good a schedule is.
+
 ## Pinned
 
 | Item | When |
 |---|---|
-| Shifts per skill group is 2 (was 3 until commit `50d870d`); 3 means a larger model and a new snapshot | Revisit later |
+| Shifts per skill group is 2 (was 3 until commit `50d870d`); 3 means a larger model and a new snapshot | With the model rewrite |
 | No shift covers 19:30–20:00 (latest ends 19:30, so `scheduler.py` keeps slots 16–38 of 16–39) | Revisit later |
 | Change-based roster tool (`adjust_roster`) in place of `define_roster` | Medium priority |
 | Message limit per passphrase | Before wider distribution |
 | Compaction or clearing old tool results | Only if sessions get long |
 | Roster cost beside run comparisons | Maybe |
-| Weight the solver's shortfall by its service level cost | If the two often disagree |
+| Weight the solver's shortfall by its service level cost | If the two often disagree; with the model rewrite |

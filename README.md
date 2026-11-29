@@ -14,13 +14,13 @@ The app opens on a pre-loaded scenario: a retail call center with six queues (Ac
  
 ## How it works
 
-Chainlit handles the browser.  Each user message starts an agent turn run by the Anthropic SDK's tool runner: Claude streams its reply and calls tools to change the roster, run the solver, show a chart or check status until it has an answer.  The solver converts queue volumes into per-interval staffing requirements with Erlang C, then builds a CP-SAT model that assigns start times, breaks, work weeks, and skill blocks to minimize shortfall.
+Chainlit handles the browser.  Each user message starts an agent turn run by the Anthropic SDK's tool runner: Claude streams its reply and calls tools to change the roster, run the solver, look into the results, show a chart or check status until it has an answer.  The solver converts queue volumes into per-interval staffing requirements with Erlang C, then builds a CP-SAT model that assigns start times, breaks, work weeks, and skill blocks to minimize shortfall.
  
 | Folder | Role |
 |---|---|
-| `app.py` | Chainlit adapter: shows streamed text, solve progress and chart placeholders |
+| `app.py` | Chainlit adapter: shows streamed text, solve progress, status lines and chart placeholders |
 | `agent/` | Session history and turn loop, tools, system prompt |
-| `core/` | Scenario state, solve history, shared Polars schemas, the default scenario |
+| `core/` | Scenario state, solve history, result views, shared Polars schemas, the default scenario |
 | `solver/` | Erlang C requirements and the CP-SAT schedule model |
 | `presentation/` | Plotly chart builders |
 | `docs/` | Passphrase landing page (served by GitHub Pages) and architecture diagram source |
@@ -43,12 +43,12 @@ Chainlit handles the browser.  Each user message starts an agent turn run by the
  
 ## Status
  
-Working: streamed chat, the guided prompt, roster changes, solves with live progress, solve history, Erlang C demand curves, the CP-SAT model, and a passphrase-gated deployment on Azure Container Apps.
+Working: streamed chat, the guided prompt, roster changes, solves with live progress, solve history, drill-down into results with estimated service level, Erlang C demand curves, the CP-SAT model, and a passphrase-gated deployment on Azure Container Apps.
 
 Next:
 - Charts in the conversation, rebuilding the Plotly visualizations in `presentation/` on the current solver output
-- A richer solve summary tied to the service level target
-- Solver tuning: results for edited rosters can be poor within the time limit
+- Solve jobs in their own containers, on larger hardware
+- A rewrite of the schedule model: results for edited rosters can be poor within the time limit
 - A small library of named, parameterized constraint templates the agent can select and configure at runtime (e.g. *"at least one Photo agent starting at 8am every day"*)
  
 ---

@@ -102,7 +102,7 @@ def coverage(run: SolveRun, profiles: pl.DataFrame, by: list[str], queue: str | 
 
 
 def coverage_change(run: SolveRun, other: SolveRun, profiles: pl.DataFrame, by: list[str], **filters) -> pl.DataFrame:
-    """coverage of run beside its change from another run (run minus other)."""
+    """Coverage of another run and this one side by side, with the change (run minus other)."""
     now = coverage(run, profiles, by, **filters)
     before = coverage(other, profiles, by, **filters)
     keys = now.columns[:now.columns.index("calls")]
@@ -112,7 +112,8 @@ def coverage_change(run: SolveRun, other: SolveRun, profiles: pl.DataFrame, by: 
     return joined.select(
         *keys, "required",
         *[expr for name in changed
-          for expr in (pl.col(name), (pl.col(name) - pl.col(f"{name}_before")).round(2).alias(f"{name}_change"))])
+          for expr in (f"{name}_before", name,
+                       (pl.col(name) - pl.col(f"{name}_before")).round(2).alias(f"{name}_change"))])
 
 
 # ── activity: what the agents who could cover a queue are doing ──────────────

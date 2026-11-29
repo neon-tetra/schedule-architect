@@ -37,17 +37,32 @@ def run_totals(context: ScenarioContext, run: SolveRun) -> str:
 
 
 def run_summary(context: ScenarioContext, run: SolveRun) -> str:
-    """The coarse result of a solve: queue totals, and shortfall by day and queue."""
-    by_queue = views.coverage(run, context.profiles, by=["queue"]).sort("short", descending=True)
+    """The coarse result of a solve: queue totals, shortfall by day and queue, and the change from the run before."""
+    by_queue = (views.coverage(run, context.profiles, by=["queue"])
+                .with_columns(short_share=(pl.col("short") / pl.col("short").sum() * 100).fill_nan(0).round(1))
+                .sort("short", descending=True))
     by_day = (views.coverage(run, context.profiles, by=["day", "queue"])
               .pivot(on="queue", index="day", values="short"))
-    return "\n".join([
+    lines = [
         run_totals(context, run), "",
-        NOTES["coverage"],
+        f"{NOTES['coverage']} short_share is the queue's % of all short hours.",
         _table(by_queue),
         "Short agent hours by day and queue",
         _table(by_day),
-    ])
+    ]
+    earlier = [other for other in context.recent_solves() if other.run_id != run.run_id]
+    if earlier:
+        previous = earlier[-1]
+        lines += [
+            f"Change from the previous run. {run_totals(context, previous)}",
+            _change_note(run.run_id, previous.run_id),
+            _table(views.coverage_change(run, previous, context.profiles, by=["queue"])),
+        ]
+    return "\n".join(lines)
+
+
+def _change_note(run_id: str, other_id: str) -> str:
+    return f"_before is {other_id}; _change is {run_id} minus {other_id}."
 
 
 def results_text(context: ScenarioContext, run_id: str, view: str, by: list[str] | None, queue: str | None,
@@ -82,7 +97,7 @@ def results_text(context: ScenarioContext, run_id: str, view: str, by: list[str]
 
     notes = [NOTES[view]]
     if compare_to:
-        notes.append(f"Each _change is {run_id} minus {compare_to}.")
+        notes.append(_change_note(run_id, compare_to))
     if "hour" in by and (end is None or end > 19):
         notes.append("The 19:00 hour covers 19:00-19:30 only.")
     if by and "day" not in by and day is None:
