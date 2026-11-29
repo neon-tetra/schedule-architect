@@ -14,7 +14,8 @@ WARM_START_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(_
 
 from solver.shift_patterns import flattened_pattern_values, EARLIEST_START_TIME_SLOT, PAD
 
-TIME_LIMIT_SECONDS = 120.0
+# 60 s is enough on the 8 core worker container; smaller machines can find nothing that fast
+TIME_LIMIT_SECONDS = float(os.getenv("SOLVER_TIME_LIMIT") or (60 if os.getenv("SOLVER_BACKEND") == "aci" else 120))
 WORKERS = int(os.getenv("SOLVER_WORKERS", 6))  # 4 gave poor schedules; each worker adds memory
 
 TIMING_ENABLED = True  # flip to False to silence every _t(...) call below without deleting them

@@ -3,11 +3,12 @@
 ## Where things stand
 
 - **Branch:** `results-and-charts`, merged to `main`.
-- **App:** live on image `v6`, revision `schedule-architect--0000006`, deployed 2026-11-29. Deactivate it when finished.
+- **App:** shut down. Image `v6`, revision `schedule-architect--0000006`, deployed 2026-11-29.
 - **Plan:** `ROADMAP.md` (design, steps, pinned items).
 - **Done:** roadmap steps 1 to 6: stored frames, views, run summary, drill-down, charts and the tour guide prompt.
-- **Next:** run solve jobs in their own containers on larger hardware, then the model rewrite, then the demo video.
-- **Known problem:** an edited roster can come out far worse than the starting one. A 52 agent cross-training run gave 629.5 short agent hours against 310.
+- **In progress:** solve containers. The code is written and checked against a pretend Azure, with one real solve through the worker; it has never created a real container. See `ROADMAP.md`.
+- **Next:** test it against Azure, then the model rewrite, then the demo video.
+- **Known problem:** edited rosters can solve badly on small machines. In the cloud benchmark the 629.5 hour cross-training result became about 290.
 - **Pending polish:** chart colors and formatting, Chainlit's logo, avatar and button colors, and `docs/C4_container.png` (its `.puml` source is current).
 
 ## Stored per run

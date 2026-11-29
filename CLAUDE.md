@@ -36,3 +36,5 @@ Pushing to `main` updates the landing page and runs tests; the app changes only 
 - Keep the system prompt and tool list fixed within a session, and only append to history.
 - Access is gated by passphrases (`agent/gate.py`) through Chainlit's password login; solve limits are held in memory.
 - The solver needs several GB of memory; each solve runs in a subprocess (`solver/job.py`), serialized with a lock in `agent/tools.py`.
+- `solver/backend.py` solves locally, or with `SOLVER_BACKEND=aci` on a worker container: `solver/remote.py` creates it, `solver/worker.py` runs in it.
+- Nothing in Azure may carry a standing charge: the worker exits when idle.

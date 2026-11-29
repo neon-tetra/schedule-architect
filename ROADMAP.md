@@ -61,12 +61,36 @@ A working video demo is recorded and distributed after these steps, before the m
 
 ## After this roadmap
 
-- **Separate solve containers:** run solve jobs outside the app, on much larger hardware.
+- **Separate solve containers:** run solves outside the app (design and benchmark below).
 - **Model rewrite.** An edited roster starts from a poor repaired warm start and can still be improving at the time limit, while the default roster replays a one hour snapshot, so edits can look worse than they are. To address there:
   - a warm start that stays feasible when headcounts change;
   - the cost of presolve (about 30 of the 120 seconds);
   - the limit of two shifts per skill group, which means added skills don't strictly add options;
   - lower bounds too weak to show how good a schedule is.
+
+## Solve containers
+
+**Design.** One Azure Container Instance (8 vCPU, 16 GB, 8 solver workers) runs `solver.worker`. It is requested when a visitor's chat opens (after login), kept alive by their messages, shared by all sessions, billed only while running (about $0.008 a minute at list price), and exits after 5 idle minutes. The solver limit is 60 s with this backend and 120 s locally (`SOLVER_TIME_LIMIT` overrides). One worker, because the subscription allows 10 Container Instances cores per region; one per session needs a quota increase.
+
+**Benchmark, 2026-11-29.** Short agent hours with a 120 s limit, two runs each, on a Container Instance:
+
+| Roster | Size | At 60 s | At 120 s | Peak resident memory |
+|---|---|---|---|---|
+| Starting | 4 vCPU, 6 workers | 310, 310 | 310, 310 | 5.5 GB |
+| Starting | 8 vCPU, 8 workers | 310, 310 | 310, 310 | 6.5 GB |
+| Cross-train 3 to floral | 4 vCPU, 6 workers | 642.5, 693.25 | 290.25, 311.75 | 5.6 GB |
+| Cross-train 3 to floral | 8 vCPU, 8 workers | 290.75, 290.75 | 290.25, 286.75 | 6.6 GB |
+
+Search starts about 17.5 s in at either size, and the container took about 64 s from request to running. The development machine (5.9 GB usable) gave 629.5 on the cross-training roster, so don't judge solve quality there.
+
+**To do**
+
+- Push an image, create the resource group and test from a development machine.
+- Give the app a managed identity (create and delete the container group, pull the image).
+- Shrink the web app and find out why it hasn't scaled to zero.
+- Guardrails: a monthly spending cutoff and session limits.
+- Check the 60 s limit on more rosters.
+- The app reaches the worker over plain HTTP with a one-off token; add TLS or private networking if the data ever matters.
 
 ## Pinned
 

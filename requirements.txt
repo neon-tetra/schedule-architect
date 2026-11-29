@@ -1,6 +1,8 @@
 anthropic==2.14.0
+azure-identity==1.27.0
 chainlit-community==3.0.0
 dfor==0.1.0
+httpx2==2.16.2
 ortools==9.15.6755
 pandas==3.0.3
 polars==2.1.0

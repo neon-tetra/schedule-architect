@@ -4,6 +4,7 @@ from agent.prompts import SYSTEM_PROMPT
 from agent.tools import make_tools
 from core.scenario_context import ScenarioContext
 from core.scenarios.default import DF_QUEUE_PROFILES, DF_STARTING_ROSTER
+from solver import backend
 
 MODEL          = "claude-sonnet-5-5"
 MAX_TOKENS     = 16000
@@ -20,8 +21,10 @@ class Session:
         self.tools   = make_tools(context, emit, label)
         # built once, so the cached prefix never changes during a session
         self.system  = f"{SYSTEM_PROMPT}\n\n{context.get_detailed_summary()}"
+        backend.warm()  # a session starts after login, so the solver gets a head start
 
     async def turn(self, text: str):
+        backend.warm()  # keeps the solver from idling out while the visitor is active
         messages = [*self.history, {"role": "user", "content": text}]
         runner = self.client.beta.messages.tool_runner(
             model=MODEL,

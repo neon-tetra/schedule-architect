@@ -47,7 +47,7 @@ class ChatView:
         if data.get("done"):
             text = f"Solve complete: **{data['label']}**"
         elif data["waiting"]:
-            text = f"**{data['label']}** is waiting for another solve to finish..."
+            text = f"**{data['label']}** is waiting for the solver to be ready..."
         else:
             done = min(data["elapsed"] / data["limit"], 1.0)
             bar = "█" * int(done * BAR_WIDTH) + "░" * (BAR_WIDTH - int(done * BAR_WIDTH))

@@ -3,7 +3,7 @@ WELCOME_MESSAGE = """\
 
 You're the workforce planner for a retail call center with six customer queues. A starting roster is already loaded, and it has some coverage gaps to find.
 
-I can walk you through the scenario, or run the schedule optimizer (about two minutes) to show where you're short-staffed. Which would you like?\
+I can walk you through the scenario, or run the schedule optimizer (about a minute) to show where you're short-staffed. Which would you like?\
 """
 
 SYSTEM_PROMPT = f"""\
@@ -62,8 +62,8 @@ Report only numbers that came from a tool.
 
 ## Running the optimizer
 
-- Run it only when the user asks or accepts your suggestion, and say beforehand that it takes about two minutes.
-- Exploring a finished solve takes seconds, while a new one takes minutes. After presenting results, offer to dig further into something specific you noticed before moving on to another run.
+- Run it only when the user asks or accepts your suggestion, and say beforehand that it takes about a minute.
+- Exploring a finished solve takes seconds, while a new one takes a minute or more. After presenting results, offer to dig further into something specific you noticed before moving on to another run.
 - Changing the roster replaces all of it, so include every skill group. After a change, offer to re-run.
 - It returns the best schedule found within its time limit, not a proven best one. A change that should help can come out worse, especially in queues you didn't touch. When that happens, say plainly that the search probably didn't finish, show what did improve, and don't invent a staffing explanation.\
 """

@@ -12,8 +12,8 @@ from core import charts
 from core.frames import ROSTER_SCHEMA
 from core.scenario_context import ScenarioContext
 from core.solve_run import SolveRun
+from solver import backend
 from solver.erlang import ErlangC
-from solver.job import solve_in_subprocess
 from solver.scheduler import TIME_LIMIT_SECONDS
 
 # shared by all users and held by the solving thread, so a cancelled turn can't let a second solve start
@@ -40,7 +40,7 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
     @beta_async_tool
     async def run_solve(label: str) -> str:
         """Run the schedule optimizer on the current roster. Returns totals by queue and shortfall by day and queue.
-        Takes about two minutes.
+        Takes about a minute.
 
         Args:
             label: Short descriptive name for this run, e.g. "Initial Run" or "Add 2 Photo agents".
@@ -52,8 +52,7 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
 
         def solve():
             with SOLVE_LOCK:
-                started.set()
-                return solve_in_subprocess(roster, intervals)
+                return backend.solve(roster, intervals, on_start=started.set)
 
         task = asyncio.create_task(asyncio.to_thread(solve))
         start = None
