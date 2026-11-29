@@ -28,6 +28,7 @@
   a:hover { text-decoration: underline; }
   :focus-visible { outline: 2px solid var(--nt-aqua-text); outline-offset: 2px; }
   .wordmark { padding: 24px 32px; font: 20px var(--nt-font-display); }
+  .tagline { margin-top: 2px; font: 14px var(--nt-font-body); color: var(--nt-ink-2); }
   .tiles { position: fixed; top: 0; right: 0; width: min(330px, 45vw); z-index: -1; }
   main { flex: 1; display: grid; place-content: center; padding: 32px 24px; }
   .panel { width: min(440px, calc(100vw - 48px)); padding: 32px; background: var(--nt-ground); border: 1px solid var(--nt-line); }
@@ -47,7 +48,7 @@
 </head>
 <body>
 
-<div class="wordmark">neon-tetra</div>
+<div class="wordmark">neon-tetra<div class="tagline">Odd Data Projects by Andrew CD</div></div>
 
 <svg class="tiles" viewBox="0 0 330 198" aria-hidden="true">
   <g fill="#3CC6E0" opacity=".55">
