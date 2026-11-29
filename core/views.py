@@ -21,7 +21,7 @@ PATTERN_LABELS = pattern_menu.filter(pl.col("skill_view") == 0).select("pattern_
 ACTIVITIES = ["on_queue", "on_break", "other_queue", "unassigned", "lunch", "off_shift", "day_off"]
 
 
-def _clock(slot: int) -> str:
+def clock(slot: int) -> str:
     return f"{slot // 2:02d}:{slot % 2 * 30:02d}"
 
 
@@ -54,9 +54,9 @@ def _readable(frame: pl.DataFrame) -> pl.DataFrame:
     if "day" in frame.columns:
         frame = frame.with_columns(pl.col("day").replace_strict(dict(enumerate(DAYS)), return_dtype=pl.Utf8))
     if "hour" in frame.columns:
-        frame = frame.with_columns(pl.col("hour").map_elements(lambda h: _clock(h * 2), return_dtype=pl.Utf8))
+        frame = frame.with_columns(pl.col("hour").map_elements(lambda h: clock(h * 2), return_dtype=pl.Utf8))
     if "slot" in frame.columns:
-        frame = (frame.with_columns(pl.col("slot").map_elements(_clock, return_dtype=pl.Utf8))
+        frame = (frame.with_columns(pl.col("slot").map_elements(clock, return_dtype=pl.Utf8))
                  .rename({"slot": "interval"}))
     if "primary_skill" in frame.columns:
         names = [_group_name(p, s) for p, s in frame.select("primary_skill", "secondary_skill").iter_rows()]
@@ -118,7 +118,7 @@ def coverage_change(run: SolveRun, other: SolveRun, profiles: pl.DataFrame, by: 
 
 # ── activity: what the agents who could cover a queue are doing ──────────────
 
-def _agent_states(run: SolveRun) -> pl.DataFrame:
+def agent_states(run: SolveRun) -> pl.DataFrame:
     """One row per used shift template, day and half hour: what its agents are doing, and for which queue."""
     slots = run.intervals.select(pl.col("slot").unique().sort())
     label = pl.col("label")
@@ -149,7 +149,7 @@ def activity(run: SolveRun, queue: str, by: list[str], day: str | None = None,
     coverage's scheduled = on_queue + on_break / 2. unassigned is a work block given to a
     secondary skill the agent doesn't have.
     """
-    states = _agent_states(run).filter((pl.col("primary_skill") == queue) | (pl.col("secondary_skill") == queue))
+    states = agent_states(run).filter((pl.col("primary_skill") == queue) | (pl.col("secondary_skill") == queue))
     here, state = pl.col("assigned") == queue, pl.col("state")
     elsewhere = state.is_in(["work", "break"]) & ~here
     conditions = {
@@ -180,7 +180,7 @@ def _blocks(labels: list[str], first_slot: int, primary: str, secondary: str | N
             blocks[-1][2] = slot + 1
         else:
             blocks.append([queue, slot, slot + 1])
-    return "; ".join(f"{_clock(begin)}-{_clock(stop)} {queue}" for queue, begin, stop in blocks)
+    return "; ".join(f"{clock(begin)}-{clock(stop)} {queue}" for queue, begin, stop in blocks)
 
 
 def shifts(run: SolveRun, queue: str | None = None, day: str | None = None) -> pl.DataFrame:
@@ -204,9 +204,9 @@ def shifts(run: SolveRun, queue: str | None = None, day: str | None = None) -> p
             "group": _group_name(first["primary_skill"], first["secondary_skill"]),
             "agents": first["schedule_agent_count_var"],
             "days": " ".join(DAYS[d][:3] for d in working),
-            "hours": f"{_clock(begin)}-{_clock(begin + SHIFT_LENGTH_SLOTS)}",
-            "breaks": f"{_clock(at['R1'])} {_clock(at['R2'])}",
-            "lunch": _clock(at["L"]),
+            "hours": f"{clock(begin)}-{clock(begin + SHIFT_LENGTH_SLOTS)}",
+            "breaks": f"{clock(at['R1'])} {clock(at['R2'])}",
+            "lunch": clock(at["L"]),
             "blocks": _blocks(labels, begin, first["primary_skill"], first["secondary_skill"]),
         })
     if not rows:

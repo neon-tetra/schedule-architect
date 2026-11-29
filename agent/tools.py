@@ -8,6 +8,7 @@ from anthropic import beta_async_tool
 from pydantic import BaseModel
 
 from agent import gate, results
+from core import charts
 from core.frames import ROSTER_SCHEMA
 from core.scenario_context import ScenarioContext
 from core.solve_run import SolveRun
@@ -111,16 +112,30 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
         return text
 
     @beta_async_tool
-    async def show_chart(kind: Literal["coverage", "summary"], run_id: str, queue: str | None = None) -> str:
-        """Show a chart to the user at this point in the reply.
+    async def show_chart(kind: Literal["summary", "coverage", "heatmap", "comparison", "schedule"], run_id: str,
+                         queue: str | None = None, day: Day | None = None,
+                         start: int | None = None, end: int | None = None,
+                         compare_to: str | None = None) -> str:
+        """Show a chart to the user at this point in the reply. The filters mean the same as in get_results.
 
         Args:
-            kind: "coverage" for staffing required versus scheduled, "summary" for headline figures.
+            kind: "summary" is headline figures with service level by queue (by day for one queue, by hour for
+                one queue and day). "coverage" is agents covered, short and surplus by hour; the user can switch
+                queue and day. "heatmap" is short hours by day and hour, or by queue and hour when only a day is
+                given. "comparison" is service level and short hours for two runs, broken down like summary. "schedule"
+                is the shifts themselves: a half hour timeline of who works, breaks and lunches, with heads
+                scheduled, plus a table of shift types; the user can switch queue and day.
             run_id: The solve run to chart, e.g. "run_01".
-            queue: Queue id to focus on, or omit for all queues.
+            queue: Queue id. For coverage, heatmap and schedule it is the opening selection.
+            day: One day. For coverage, heatmap and schedule it is the opening selection.
+            start: First hour of the day to include, 8 to 19.
+            end: Hour to stop before, 9 to 20.
+            compare_to: comparison only, and required for it: the earlier run to compare against.
         """
-        await emit("chart", {"kind": kind, "run_id": run_id, "queue": queue})
-        return "Charts are not built yet: the user sees a placeholder here, so don't describe what a chart shows."
+        chart = charts.build(context, kind, run_id, queue, day, start, end, compare_to)
+        await emit("chart", chart)
+        return (f"The user now sees a {kind} chart of {run_id}. You can't see it: take any numbers you mention "
+                f"from get_results.")
 
     @beta_async_tool
     async def query_status() -> str:

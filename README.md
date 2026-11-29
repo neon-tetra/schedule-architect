@@ -18,11 +18,11 @@ Chainlit handles the browser.  Each user message starts an agent turn run by the
  
 | Folder | Role |
 |---|---|
-| `app.py` | Chainlit adapter: shows streamed text, solve progress, status lines and chart placeholders |
+| `app.py` | Chainlit adapter: shows streamed text, solve progress, status lines and charts |
 | `agent/` | Session history and turn loop, tools, system prompt |
-| `core/` | Scenario state, solve history, result views, shared Polars schemas, the default scenario |
+| `core/` | Scenario state, solve history, result views, chart data, shared Polars schemas, the default scenario |
 | `solver/` | Erlang C requirements and the CP-SAT schedule model |
-| `presentation/` | Plotly chart builders |
+| `public/` | The chart element (React and SVG) and login script |
 | `docs/` | Passphrase landing page (served by GitHub Pages) and architecture diagram source |
  
 ---
@@ -43,10 +43,9 @@ Chainlit handles the browser.  Each user message starts an agent turn run by the
  
 ## Status
  
-Working: streamed chat, the guided prompt, roster changes, solves with live progress, solve history, drill-down into results with estimated service level, Erlang C demand curves, the CP-SAT model, and a passphrase-gated deployment on Azure Container Apps.
+Working: streamed chat, the guided prompt, roster changes, solves with live progress, solve history, drill-down into results with estimated service level, summary, coverage, heatmap, comparison and schedule charts, Erlang C demand curves, the CP-SAT model, and a passphrase-gated deployment on Azure Container Apps.
 
 Next:
-- Charts in the conversation, rebuilding the Plotly visualizations in `presentation/` on the current solver output
 - Solve jobs in their own containers, on larger hardware
 - A rewrite of the schedule model: results for edited rosters can be poor within the time limit
 - A small library of named, parameterized constraint templates the agent can select and configure at runtime (e.g. *"at least one Photo agent starting at 8am every day"*)

@@ -35,8 +35,8 @@ class ChatView:
             await cl.Message(content=f"*{data}*").send()
         elif kind == "chart":
             await self.close_reply()
-            target = data["queue"] or "all queues"
-            await cl.Message(content=f"*[{data['kind']} chart for {data['run_id']}, {target}: coming soon]*").send()
+            element = cl.CustomElement(name="Chart", props=data, display="inline")  # public/elements/Chart.jsx
+            await cl.Message(content="", elements=[element]).send()
 
     async def close_reply(self):
         if self.reply:

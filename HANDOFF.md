@@ -4,8 +4,9 @@
 
 - **Branch:** `results-and-charts`. It also carries the landing page tagline commit, which is not on `origin/main`, so the live page does not show the tagline until it is merged.
 - **Plan:** `ROADMAP.md` (design, steps, pinned items).
-- **Done:** roadmap steps 1 to 4: stored frames, views, run summary and drill-down.
-- **Next:** step 5, charts. `show_chart` is a placeholder and `presentation/` still expects an older `SolveRun`.
+- **Done:** roadmap steps 1 to 5: stored frames, views, run summary, drill-down and charts (summary, coverage, heatmap, comparison, schedule).
+- **Next:** watch the agent use the charts in a live session, then step 6, the words.
+- **Pending polish:** chart colors and formatting, and Chainlit's logo, avatar and button colors.
 - **App:** shut down (all Azure revisions inactive). The deployed image predates this branch.
 
 ## Stored per run

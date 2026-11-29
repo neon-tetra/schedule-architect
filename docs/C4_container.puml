@@ -17,7 +17,7 @@ System_Boundary(sa, "schedule-architect") {
 
     Container(solver, "Solver Layer", "Python — solver/", "ErlangC derives per-interval staffing requirements. scheduler builds and solves the CP-SAT model with dfor.")
 
-    Container(presentation, "Presentation Layer", "Python — presentation/", "Plotly chart builders. Not yet connected.")
+    Container(presentation, "Charts", "React — public/elements/", "Chart element drawn from core view data.")
 
 }
 

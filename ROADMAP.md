@@ -28,7 +28,7 @@ Solver frames are stored as returned. Views (`core/views.py`) decode and aggrega
 |---|---|
 | `run_solve(label)` | Queue totals (calls, required, scheduled, short, surplus, service level, intervals meeting target) and shortfall by day and queue |
 | `get_results(run_id, view, by?, queue?, day?, start?, end?, sort?, compare_to?)` | One view of one run, filtered and aggregated |
-| `show_chart(kind, run_id, queue?, day?, compare_to?)` | A chart of the same slice; `kind` is coverage, heatmap, comparison or summary |
+| `show_chart(kind, run_id, queue?, day?, start?, end?, compare_to?)` | A chart of the same slice; `kind` is summary, coverage, heatmap, comparison or schedule |
 | `define_roster`, `query_status` | Unchanged |
 
 | `view` | Answers | Returns | `by` options |
@@ -47,13 +47,13 @@ Solver frames are stored as returned. Views (`core/views.py`) decode and aggrega
 
 ## Steps
 
-Steps 1 to 4 are done.
+Steps 1 to 5 are done.
 
 1. **Store solver frames:** return coverage and shift frames through the solve subprocess and keep them on the run.
 2. **Views:** coverage, activity and shifts.
 3. **Run summary:** the new `run_solve` result.
 4. **Drill-down:** `get_results`, and status messages in the chat.
-5. **Charts:** coverage first, then heatmap, comparison and summary, in the light theme; replaces `presentation/`.
+5. **Charts:** a custom React element (`public/elements/Chart.jsx`) fed by `core/charts.py`, in the light theme. Colors and formatting get a later pass.
 6. **Words:** system prompt, welcome message, tool descriptions and error text, reviewed together. Try `medium` effort, and avoid narrating a step twice.
 7. **Check and deploy:** a few questions with known answers, a full walkthrough, then a new image.
 

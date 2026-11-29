@@ -16,12 +16,12 @@ pytest                               # includes one full solve, about two minute
 |---|---|
 | `app.py` | Chainlit adapter: turns session events into messages |
 | `agent/session.py` | `Session`: history and one turn of the SDK tool runner |
-| `agent/tools.py` | `run_solve`, `define_roster`, `get_results`, `show_chart` (placeholder), `query_status` |
+| `agent/tools.py` | `run_solve`, `define_roster`, `get_results`, `show_chart`, `query_status` |
 | `agent/results.py` | Result text for the agent and the user's status lines |
 | `agent/prompts.py` | Welcome message and the fixed system prompt |
-| `core/` | `ScenarioContext`, `SolveRun`, schemas, default scenario, `views.py` (coverage, activity, shifts) |
+| `core/` | `ScenarioContext`, `SolveRun`, schemas, default scenario, `views.py` (coverage, activity, shifts), `charts.py` (chart data) |
 | `solver/` | `ErlangC` requirements and `scheduler.build_and_solve` (CP-SAT via the `dfor` package) |
-| `presentation/` | Plotly builders, not yet adapted to the current `SolveRun` |
+| `public/elements/Chart.jsx` | The charts: one Chainlit custom element, hand-drawn in SVG |
 | `public/login.js` | Locks the unused email field on Chainlit's login page |
 | `docs/` | **Published** at schedule-architect.neon-tetra.com (GitHub Pages): `index.html` posts the passphrase to the app |
 
