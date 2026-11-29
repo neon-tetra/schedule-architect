@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Running
 
 ```powershell
-pip install -r requirements.txt      # copy .env.example to .env and add ANTHROPIC_API_KEY
+pip install -r requirements.txt      # copy .env.example to .env and fill in all three settings
 chainlit run app.py
 pytest                               # includes one full solve, about two minutes
 ```
@@ -21,6 +21,13 @@ pytest                               # includes one full solve, about two minute
 | `core/` | `ScenarioContext`, `SolveRun`, schemas, default scenario |
 | `solver/` | `ErlangC` requirements and `scheduler.build_and_solve` (CP-SAT via the `dfor` package) |
 | `presentation/` | Plotly builders, not yet adapted to the current `SolveRun` |
+| `public/login.js` | Locks the unused email field on Chainlit's login page |
+| `docs/` | **Published** at schedule-architect.neon-tetra.com (GitHub Pages): `index.html` posts the passphrase to the app |
+
+## Deployment
+
+The app runs on Azure Container Apps at schedule-architect-app.neon-tetra.com, from an image built with the `Dockerfile`.
+Pushing to `main` updates the landing page and runs tests; the app changes only when a new image is deployed.
 
 ## Conventions
 

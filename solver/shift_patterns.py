@@ -3,9 +3,7 @@ shift_family, per-segment skill assignment) combination -- 2 x 6 x 16 = 192
 rows, each carrying its own flat pattern_id alongside the ids that produce
 it, plus the resulting 29-slot numeric lookup pattern.
 
-Generated from a small, code-derived spec (SHIFT_FAMILIES) rather than
-hand-typed, so there's nothing to transcribe wrong the way a fully
-enumerated table would risk.
+Generated from a small, code-derived spec (SHIFT_FAMILIES) 
 
 pattern_id is a straight linear combination of three independent choices --
 skill_view (0-1), family_id (0-5), derivation (0-15, the 4-bit segment
@@ -14,17 +12,6 @@ assignment):
     pattern_id = skill_view*96 + family_id*16 + derivation
     flat_index = pattern_id*29 + (slot - shift_start_offset - EARLIEST_START_TIME_SLOT + PAD)
 
-shift_start_offset is a plain subtraction term here, not its own array
-dimension (an earlier version multiplied the array by 7 to sidestep the
-padding question -- this is smaller and turns out not to need that).
-The reason a single shared, both-sides-padded pattern works for every
-offset: real work sits at local positions PAD..PAD+16 for *any* offset,
-because `slot - offset` cancels the fact that a later start shifts the
-absolute slots by exactly the same amount. Only the padding needs to be
-wide enough to cover queries that fall outside a given offset's own
-working window in either direction -- PAD slots on each side (6, the max
-offset) is exactly enough, verified against the actual min/max of
-`slot - offset` across the full range.
 """
 import itertools
 import polars as pl

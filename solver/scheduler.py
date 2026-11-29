@@ -76,12 +76,6 @@ def build_and_solve(roster: pl.DataFrame, intervals: pl.DataFrame,
 
     intervals = (intervals
             .select(["skill", "day", "slot", "demand"])
-            # 16..38 inclusive is the true window: latest start (22) + shift
-            # length (17) - 1 = 38 is the last slot any schedule could ever
-            # occupy. 39 was never a real slot -- including it both wasted a
-            # row and, worse, could compute an index one past the end of the
-            # (now-sliced) pattern array for the highest family/derivation
-            # combination at the earliest offset.
             .filter((pl.col("slot") >= 16) & (pl.col("slot") <= 38)))
     _t("intervals filtered")
 
@@ -197,17 +191,7 @@ def build_and_solve(roster: pl.DataFrame, intervals: pl.DataFrame,
         #if skill = online_orders or account_services then = else 1
 
         .pipe(problem.add_conditional, "add_element",
-                # add_element rebuilds its array argument into a fresh
-                # constraint proto on every single call -- cost scales with
-                # array length, regardless of it being the same Python list
-                # object each time (measured: ~1.5ms/call at this array's
-                # size vs ~0.004ms/call for a 3-entry array). skill_offset_flag
-                # is already a plain constant per row (resolved in polars
-                # before this lambda ever runs, not a CP-SAT variable), so we
-                # already know which half of the array is relevant -- slice
-                # to just that half instead of handing over the whole thing.
-                # pattern_id = family*16 + derivation (skill_view no longer
-                # part of the index -- it's which half we sliced instead),
+                # pattern_id = family*16 + derivation 
                 # flat_index = pattern_id*29 + (slot - offset - EARLIEST_START_TIME_SLOT + PAD).
                 lambda row: (((row["shift_family_var"] * 16 +
                            row["shift_derivation_var"]) * 29 +

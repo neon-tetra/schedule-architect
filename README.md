@@ -2,6 +2,8 @@
  
 A Claude agent that works through call center staffing problems with a user.  The user directs changes in plain English - the agent drives an Erlang C demand model and a CP-SAT scheduling model, then interprets the results and suggests what to try next.
   
+Live demo: [schedule-architect.neon-tetra.com](https://schedule-architect.neon-tetra.com), by passphrase.
+ 
 ---
  
 ## What it does
@@ -21,6 +23,7 @@ Chainlit handles the browser.  Each user message starts an agent turn run by the
 | `core/` | Scenario state, solve history, shared Polars schemas, the default scenario |
 | `solver/` | Erlang C requirements and the CP-SAT schedule model |
 | `presentation/` | Plotly chart builders |
+| `docs/` | Passphrase landing page (served by GitHub Pages) and architecture diagram source |
  
 ---
  
@@ -40,7 +43,7 @@ Chainlit handles the browser.  Each user message starts an agent turn run by the
  
 ## Status
  
-Working: streamed chat, the guided prompt, roster changes, solves with live progress, solve history, Erlang C demand curves, and the CP-SAT model.
+Working: streamed chat, the guided prompt, roster changes, solves with live progress, solve history, Erlang C demand curves, the CP-SAT model, and a passphrase-gated deployment on Azure Container Apps.
 
 Next:
 - Charts in the conversation, rebuilding the Plotly visualizations in `presentation/` on the current solver output
