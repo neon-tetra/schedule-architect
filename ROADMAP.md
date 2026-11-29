@@ -17,8 +17,9 @@ Solver frames are stored as returned. How they are decoded, aggregated, extended
 
 | Frame | One row per |
 |---|---|
-| `intervals` | day, slot, queue: demand, supply, shortfall |
+| `intervals` | day, slot, queue: forecast calls, demand, supply, shortfall |
 | `schedules` | shift, day: every shift decision |
+| `contributions` | day, slot, queue, shift: supply per agent and in total |
 | `roster` | skill group: agent count |
 
 **Tools**

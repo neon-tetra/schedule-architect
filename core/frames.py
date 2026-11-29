@@ -4,6 +4,7 @@ INTERVAL_SCHEMA = {
     "day":       pl.Int64,
     "slot":      pl.Int64,
     "skill":     pl.Utf8,
+    "calls":     pl.Float64,  # forecast calls in the interval
     "demand":    pl.Int64,
     "supply":    pl.Int64,   # nullable until solved
     "shortfall": pl.Int64,   # nullable until solved

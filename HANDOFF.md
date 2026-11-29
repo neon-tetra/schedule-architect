@@ -12,15 +12,16 @@
 | Frame | Shape on the default roster | Contents |
 |---|---|---|
 | `roster` | 8 x 3 | primary_skill, secondary_skill, count |
-| `intervals` | 966 x 6 | day, slot, skill, demand, supply, shortfall |
+| `intervals` | 966 x 7 | day, slot, skill, calls, demand (agents), supply and shortfall (2 per working agent, 1 on break) |
 | `schedules` | 112 x 12 | one row per shift and day: skills, agent counts, ids, shift codes, working day |
+| `contributions` | 4508 x 6 | day, slot, skill, schedule_id, per_agent (0, 1 or 2), supply (per_agent x agents on the shift) |
 
 Shift family, variant and start offset are codes; `solver/shift_patterns.py` maps them to work, break and lunch blocks.
 
-## Not yet verified
+## Verified, 2026-11-29
 
-- No full solve has run since step 1. Pushing the branch runs `pytest` in GitHub Actions, which covers `build_and_solve` but not the subprocess handoff in `solver/job.py`.
-- Next check: one solve through `solve_in_subprocess`, printing the shapes of the returned frames.
+- One solve of the default roster through `solve_in_subprocess` returned the shapes above. `contributions` sums to `intervals.supply`, shortfall equals `max(2 * demand - supply, 0)`, and every skill group's headcount is assigned.
+- That run: feasible, shortfall 1240 of 6298 required half-agent units (19.7%).
 
 ## Next: views (to be discussed before code)
 

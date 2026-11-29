@@ -11,6 +11,7 @@ class SolveRun(BaseModel):
     # solver results, as build_and_solve returns them
     intervals: pl.DataFrame
     schedules: pl.DataFrame   # one row per shift and day
+    contributions: pl.DataFrame   # one row per interval and shift that can cover its queue
 
 
     @model_validator(mode="after")

@@ -112,6 +112,7 @@ class ErlangC:
                     "day": day,
                     "slot": absolute_slot,
                     "skill": env["id"],
+                    "calls": interval_calls,
                     "demand": scheduled,
                 })
                 

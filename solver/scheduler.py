@@ -74,6 +74,7 @@ def build_and_solve(roster: pl.DataFrame, intervals: pl.DataFrame,
     problem.diagnostic_mode = False
     _t = _make_timer()
 
+    calls = intervals.select("day", "slot", "skill", "calls")  # not used by the model, joined back onto the results
     intervals = (intervals
             .select(["skill", "day", "slot", "demand"])
             .filter((pl.col("slot") >= 16) & (pl.col("slot") <= 38)))
@@ -265,8 +266,14 @@ def build_and_solve(roster: pl.DataFrame, intervals: pl.DataFrame,
 
     return {
         "intervals": (supply
-            .select("day", "slot", "skill", "demand",
+            .join(calls, on=["day", "slot", "skill"])
+            .select("day", "slot", "skill", "calls", "demand",
                     pl.col("supply_val").alias("supply"), pl.col("shortfall_val").alias("shortfall"))
             .sort("skill", "day", "slot")),
         "schedules": dfor_solved(schedules_x_days, problem, solver),
+        "contributions": (dfor_solved(intervals_x_schedules, problem, solver)
+            .select("day", "slot", "skill", "schedule_id",
+                    pl.col("schedule_interval_contribution_raw_val").alias("per_agent"),
+                    pl.col("schedule_interval_contribution_weighted_val").alias("supply"))
+            .sort("skill", "day", "slot", "schedule_id")),
     }
