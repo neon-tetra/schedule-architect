@@ -41,10 +41,9 @@ The subscription's 10 core quota fits one worker, so Azure solves from a develop
 |---|---|---|
 | `roster` | 8 x 3 | primary_skill, secondary_skill, count |
 | `intervals` | 966 x 7 | day, slot, skill, calls, demand (agents), supply and shortfall (2 per working agent, 1 on break) |
-| `schedules` | 112 x 12 | one row per shift and day: skills, agent counts, ids, shift codes, working day |
-| `contributions` | 4508 x 6 | day, slot, skill, schedule_id, per_agent (0, 1 or 2), supply (per_agent x agents on the shift) |
+| `agents` | 260 x 8 | one row per agent and day worked: skill group, start offset, shape (break layout and which skill each work block is on) |
 
-Shift family, variant and start offset are codes; `solver/shift_patterns.py` maps them to work, break and lunch blocks.
+Shape and start offset are codes; `solver/pattern_model.py` (`SHAPE_LABELS`) maps a shape to its work, break and lunch half hours.
 
 ## Verified, 2026-11-29
 

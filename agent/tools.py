@@ -14,7 +14,7 @@ from core.scenario_context import ScenarioContext
 from core.solve_run import SolveRun
 from solver import backend
 from solver.erlang import ErlangC
-from solver.scheduler import TIME_LIMIT_SECONDS
+from solver.pattern_model import TIME_LIMIT_SECONDS
 
 # shared by all users and held by the solving thread, so a cancelled turn can't let a second solve start
 SOLVE_LOCK = threading.Lock()

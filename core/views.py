@@ -6,7 +6,8 @@ import polars as pl
 
 from core.solve_run import SolveRun
 from solver.erlang import ErlangC
-from solver.shift_patterns import EARLIEST_START_TIME_SLOT, PAD, SHIFT_LENGTH_SLOTS, pattern_menu
+from solver.pattern_model import SHAPE_LABELS
+from solver.shift_patterns import EARLIEST_START_TIME_SLOT, SHIFT_LENGTH_SLOTS
 
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 SLOT_HOURS = 0.5
@@ -15,8 +16,8 @@ SLOT_HOURS = 0.5
 LEVELS = {"queue": ["queue"], "day": ["day"], "hour": ["hour"], "interval": ["slot"],
           "group": ["primary_skill", "secondary_skill"]}
 
-# a pattern's labels don't depend on the skill view, so one view is enough to decode a shift
-PATTERN_LABELS = pattern_menu.filter(pl.col("skill_view") == 0).select("pattern_id", "labels")
+SHAPE = ["shift_family_id", "derivation"]
+COHORT = ["primary_skill", "secondary_skill", "start_offset"]
 
 ACTIVITIES = ["on_queue", "on_break", "other_queue", "unassigned", "lunch", "off_shift", "day_off"]
 
@@ -119,17 +120,26 @@ def coverage_change(run: SolveRun, other: SolveRun, profiles: pl.DataFrame, by: 
 # ── activity: what the agents who could cover a queue are doing ──────────────
 
 def agent_states(run: SolveRun) -> pl.DataFrame:
-    """One row per used shift template, day and half hour: what its agents are doing, and for which queue."""
+    """One row per cohort, day and half hour: what its agents are doing, and for which queue.
+
+    A cohort is the agents of one skill group with the same start time and the same shape that day, or the
+    ones with the day off.
+    """
     slots = run.intervals.select(pl.col("slot").unique().sort())
+    people = run.agents.select("agent_id", *COHORT).unique()
     label = pl.col("label")
-    return (run.schedules
-        .filter(pl.col("schedule_agent_count_var") > 0)
+    return (people
+        .join(pl.DataFrame({"day": range(len(DAYS))}), how="cross")
+        # a day not worked has no shape
+        .join(run.agents.select("agent_id", "day", *SHAPE), on=["agent_id", "day"], how="left")
+        .group_by(*COHORT, "day", *SHAPE).agg(agents=pl.len())
         .join(slots, how="cross")
-        .with_columns(pattern_id=pl.col("shift_family_var") * 16 + pl.col("shift_derivation_var"),
-                      position=pl.col("slot") - pl.col("shift_start_offset_var") - EARLIEST_START_TIME_SLOT + PAD)
-        .join(PATTERN_LABELS, on="pattern_id")
-        .with_columns(label=pl.when(pl.col("schedule_day_active_var") == 1)
-                              .then(pl.col("labels").list.get(pl.col("position"))))
+        .join(SHAPE_LABELS, on=SHAPE, how="left")
+        .with_columns(position=pl.col("slot") - EARLIEST_START_TIME_SLOT - pl.col("start_offset"))
+        .with_columns(label=pl.when(pl.col("shift_family_id").is_null()).then(None)
+                              .when(pl.col("position").is_between(0, SHIFT_LENGTH_SLOTS - 1))
+                              .then(pl.col("labels").list.get(pl.col("position").clip(0, SHIFT_LENGTH_SLOTS - 1)))
+                              .otherwise(pl.lit("X")))
         # labels are like W1A or R2B: the last letter is the primary (A) or secondary (B) skill
         .with_columns(assigned=pl.when(label.str.ends_with("A")).then("primary_skill")
                                  .when(label.str.ends_with("B")).then("secondary_skill"))
@@ -158,7 +168,7 @@ def activity(run: SolveRun, queue: str, by: list[str], day: str | None = None,
         "other_queue": elsewhere,
         **{name: state == name for name in ["unassigned", "lunch", "off_shift", "day_off"]},
     }
-    hours = pl.col("schedule_agent_count_var") * SLOT_HOURS
+    hours = pl.col("agents") * SLOT_HOURS
     result = _aggregate(_filtered(states, day, start, end), by, [
         hours.sum().alias("eligible"),
         *[hours.filter(conditions[name].fill_null(False)).sum().alias(name) for name in ACTIVITIES],
@@ -183,32 +193,60 @@ def _blocks(labels: list[str], first_slot: int, primary: str, secondary: str | N
     return "; ".join(f"{clock(begin)}-{clock(stop)} {queue}" for queue, begin, stop in blocks)
 
 
-def shifts(run: SolveRun, queue: str | None = None, day: str | None = None) -> pl.DataFrame:
-    """One row per used shift template: who is on it, when, and which queues it covers."""
-    used = run.schedules.filter(pl.col("schedule_agent_count_var") > 0)
-    if queue is not None:
-        used = used.filter((pl.col("primary_skill") == queue) | (pl.col("secondary_skill") == queue))
-    labels_by_pattern = dict(PATTERN_LABELS.iter_rows())
+def layout(shape: dict, start_offset: int, primary: str, secondary: str | None) -> dict:
+    """A shape worked from a start time, as the times of its breaks and lunch and its queue blocks."""
+    labels = SHAPE_LABELS.filter((pl.col("shift_family_id") == shape["shift_family_id"])
+                                 & (pl.col("derivation") == shape["derivation"]))["labels"][0].to_list()
+    begin = EARLIEST_START_TIME_SLOT + start_offset
+    at = {label[:-1] if label != "L" else "L": begin + i for i, label in enumerate(labels)}
+    return {"begin": begin, "labels": labels, "breaks": [at["R1"], at["R2"]], "lunch": at["L"],
+            "blocks": _blocks(labels, begin, primary, secondary)}
 
+
+def daily_shifts(run: SolveRun, queue: str | None = None) -> pl.DataFrame:
+    """One row per skill group, start time, shape and day: how many agents work it."""
+    worked = run.agents
+    if queue is not None:
+        worked = worked.filter((pl.col("primary_skill") == queue) | (pl.col("secondary_skill") == queue))
+    return worked.group_by(*COHORT, *SHAPE, "day").agg(agents=pl.len()).sort(*COHORT, "day", *SHAPE)
+
+
+def shifts(run: SolveRun, queue: str | None = None, day: str | None = None) -> pl.DataFrame:
+    """The shifts in use. For one day, a row per start time and layout; for the week, a row per set of agents
+    who share a start time and days off.
+
+    Breaks and queue blocks can differ from day to day, so the week view shows each set's most common layout
+    and how many layouts it uses.
+    """
+    daily = daily_shifts(run, queue)
     rows = []
-    for template in used.partition_by("schedule_id", maintain_order=True):
-        first = template.row(0, named=True)
-        working = template.filter(pl.col("schedule_day_active_var") == 1)["day"].sort().to_list()
-        if day is not None and DAYS.index(day) not in working:
-            continue
-        pattern = first["shift_family_var"] * 16 + first["shift_derivation_var"]
-        labels = labels_by_pattern[pattern][PAD:PAD + SHIFT_LENGTH_SLOTS]
-        begin = EARLIEST_START_TIME_SLOT + first["shift_start_offset_var"]
-        at = {label[:-1] if label != "L" else "L": begin + i for i, label in enumerate(labels)}
-        rows.append({
-            "group": _group_name(first["primary_skill"], first["secondary_skill"]),
-            "agents": first["schedule_agent_count_var"],
-            "days": " ".join(DAYS[d][:3] for d in working),
-            "hours": f"{clock(begin)}-{clock(begin + SHIFT_LENGTH_SLOTS)}",
-            "breaks": f"{clock(at['R1'])} {clock(at['R2'])}",
-            "lunch": clock(at["L"]),
-            "blocks": _blocks(labels, begin, first["primary_skill"], first["secondary_skill"]),
-        })
+    if day is not None:
+        for row in daily.filter(pl.col("day") == DAYS.index(day)).iter_rows(named=True):
+            shift = layout(row, row["start_offset"], row["primary_skill"], row["secondary_skill"])
+            rows.append({
+                "group": _group_name(row["primary_skill"], row["secondary_skill"]),
+                "agents": row["agents"], "days": DAYS[row["day"]][:3],
+                "hours": f"{clock(shift['begin'])}-{clock(shift['begin'] + SHIFT_LENGTH_SLOTS)}",
+                "breaks": " ".join(clock(s) for s in shift["breaks"]), "lunch": clock(shift["lunch"]),
+                "blocks": shift["blocks"]})
+    else:
+        worked = run.agents
+        if queue is not None:
+            worked = worked.filter((pl.col("primary_skill") == queue) | (pl.col("secondary_skill") == queue))
+        by_agent = worked.group_by("agent_id", *COHORT).agg(pl.col("day").sort().alias("days"))
+        cohorts = (worked.join(by_agent.select("agent_id", "days"), on="agent_id")
+            .with_columns(week=pl.col("days").list.eval(pl.element().cast(pl.Utf8)).list.join("")))
+        for key, cohort in cohorts.group_by([*COHORT, "week"], maintain_order=True):
+            primary, secondary, start_offset, _ = key
+            used = cohort.group_by(SHAPE).len().sort("len", *SHAPE, descending=[True, False, False])
+            shift = layout(used.row(0, named=True), start_offset, primary, secondary)
+            rows.append({
+                "group": _group_name(primary, secondary),
+                "agents": cohort["agent_id"].n_unique(),
+                "days": " ".join(DAYS[d][:3] for d in cohort["days"][0]),
+                "hours": f"{clock(shift['begin'])}-{clock(shift['begin'] + SHIFT_LENGTH_SLOTS)}",
+                "breaks": " ".join(clock(s) for s in shift["breaks"]), "lunch": clock(shift["lunch"]),
+                "blocks": shift["blocks"], "layouts": used.height})
     if not rows:
         raise ValueError("No shifts match")
-    return pl.DataFrame(rows)
+    return pl.DataFrame(rows).sort("group", "hours", "days")

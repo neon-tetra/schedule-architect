@@ -18,8 +18,7 @@ Solver frames are stored as returned. Views (`core/views.py`) decode and aggrega
 | Frame | One row per |
 |---|---|
 | `intervals` | day, slot, queue: forecast calls, demand, supply, shortfall |
-| `schedules` | shift, day: every shift decision |
-| `contributions` | day, slot, queue, shift: supply per agent and in total |
+| `agents` | agent, day worked: skill group, start time and shape |
 | `roster` | skill group: agent count |
 
 **Tools**
@@ -105,9 +104,10 @@ Search starts about 17.5 s in at either size, and the container took about 64 s 
 | Item | When |
 |---|---|
 | Shifts per skill group is 2 (was 3 until commit `50d870d`); 3 means a larger model and a new snapshot | With the model rewrite |
-| No shift covers 19:30–20:00 (latest ends 19:30, so `scheduler.py` keeps slots 16–38 of 16–39) | Revisit later |
+| No shift covers 19:30–20:00 (latest ends 19:30, so `pattern_model.py` keeps slots 16–38 of 16–39) | Revisit later |
 | Change-based roster tool (`adjust_roster`) in place of `define_roster` | Medium priority |
 | Message limit per passphrase | Before wider distribution |
 | Compaction or clearing old tool results | Only if sessions get long |
 | Roster cost beside run comparisons | Maybe |
 | Weight the solver's shortfall by its service level cost | If the two often disagree; with the model rewrite |
+| Seed the pattern model from an LP relaxation: solve with fractional agent counts (about 3 s, proven floor of 134 h on the starting roster), round to a legal schedule, pass as a hint. Untested; rounding may cost a lot at these small headcounts, and CP-SAT already uses its own LP internally. Needs LP support in dfor first, not an ad hoc script on the server | After the pattern model is live, if pure CP-SAT still converges too slowly |

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import polars as pl
 
-from solver.scheduler import build_and_solve
+from solver.pattern_model import build_and_solve
 
 ROOT = Path(__file__).resolve().parent.parent
 

@@ -484,7 +484,7 @@ function ShiftTypes({ shifts }) {
           <tr>
             {["Hours", "Breaks", "Lunch", "Shifts"].map((h) => <th key={h} style={th}>{h}</th>)}
             {props.days.map((d) => <th key={d} style={{ ...th, textAlign: "center", padding: "6px 1px" }}>{d.slice(0, 2)}</th>)}
-            <th style={{ ...th, textAlign: "right", paddingRight: 0 }}>Agents</th>
+            <th style={{ ...th, textAlign: "right", paddingRight: 0 }}>Agent days</th>
           </tr>
         </thead>
         <tbody>
@@ -509,6 +509,9 @@ function ShiftTypes({ shifts }) {
   )
 }
 
+// A to Z, then AA, AB and so on
+const shiftId = (i) => (i >= 26 ? shiftId(Math.floor(i / 26) - 1) : "") + String.fromCharCode(65 + (i % 26))
+
 function Schedule() {
   const [ref, width] = useWidth()
   const [queue, setQueue] = useState(props.queue)
@@ -519,7 +522,7 @@ function Schedule() {
   // shifts keep their letter whatever the filter
   const lettered = props.shifts.map((s, i) => ({
     ...s,
-    id: String.fromCharCode(65 + i),
+    id: shiftId(i),
     label: [s.primary, s.secondary].filter(Boolean).map((q) => shortName(names[q])).join(" + "),
   }))
   const shifts = lettered.filter((s) => queue === "all" || s.primary === queue || s.secondary === queue)

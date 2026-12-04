@@ -28,3 +28,14 @@ ROSTER_SCHEMA = {
     "count": pl.Int64,
 }
 
+
+AGENT_SCHEMA = {
+    "agent_id":        pl.Int64,
+    "skillgroup_id":   pl.UInt32,
+    "primary_skill":   pl.Utf8,
+    "secondary_skill": pl.Utf8,  # nullable
+    "start_offset":    pl.Int64,  # half hours after the earliest start
+    "day":             pl.Int64,
+    "shift_family_id": pl.Int64,  # break and lunch layout
+    "derivation":      pl.Int64,  # which skill each work block is on
+}

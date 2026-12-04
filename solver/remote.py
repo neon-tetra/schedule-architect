@@ -14,7 +14,7 @@ import httpx2 as httpx
 import polars as pl
 from azure.identity import DefaultAzureCredential
 
-from solver.scheduler import TIME_LIMIT_SECONDS
+from solver.pattern_model import TIME_LIMIT_SECONDS
 from solver.wire import pack, unpack
 
 API_VERSION    = "2023-05-01"

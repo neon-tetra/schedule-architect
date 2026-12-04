@@ -19,7 +19,9 @@ NOTES = {
                  f"queue half hours at or above target."),
     "activity": ("Agent hours of everyone skilled for the queue. scheduled coverage = on_queue + on_break / 2. "
                  "unassigned is a work block given to a secondary skill the agent doesn't have."),
-    "shifts": "One row per shift in use. Each break and lunch is a half hour starting at the time shown.",
+    "shifts": ("Each break and lunch is a half hour starting at the time shown. Without a day filter, one row per set "
+               "of agents sharing a start time and days off; breaks and blocks vary by day, so they show the most "
+               "common layout and layouts counts how many are used. With a day, one row per start time and layout."),
 }
 
 

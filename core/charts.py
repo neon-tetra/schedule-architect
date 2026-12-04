@@ -154,48 +154,46 @@ def summary(context: ScenarioContext, run: SolveRun, queue=None, day=None, start
 def schedule(context: ScenarioContext, run: SolveRun, queue=None, day=None, start=None, end=None) -> dict:
     """Every shift in use, half hour by half hour: who is scheduled, on which queue, and when they break.
 
-    Half hours rather than hours, so breaks and lunches stay visible. A shift's pattern is the same on each
-    of its working days. Cell codes: P or S working the primary or secondary queue, U work with no queue,
-    lower case the same during a break, L lunch, empty off shift.
+    Half hours rather than hours, so breaks and lunches stay visible. A shift is a skill group, a start time and a
+    break layout; it covers the days on which that many agents work it. Cell codes: P or S working the primary or
+    secondary queue, U work with no queue, lower case the same during a break, L lunch, empty off shift.
     """
     names = _queue_names(context.profiles)
-    states = views.agent_states(run)
-    slots = [s for s in states["slot"].unique().sort().to_list()
+    slots = [s for s in run.intervals["slot"].unique().sort().to_list()
              if (start is None or s >= start * 2) and (end is None or s < end * 2)]
     if not slots:
         raise ValueError("No intervals match; the schedule covers 08:00 to 19:30")
 
     shifts = []
-    for template in states.partition_by("schedule_id", maintain_order=True):
-        first = template.row(0, named=True)
-        primary, secondary = first["primary_skill"], first["secondary_skill"]
-        working = template.filter(pl.col("schedule_day_active_var") == 1)
-        days = set(working["day"])
-        # one working day is enough for the pattern
-        pattern = dict(working.filter(pl.col("day") == min(days)).select("slot", "label").iter_rows())
+    daily = views.daily_shifts(run)
+    # the same shift on several days with the same number of agents is one entry
+    for key, rows in daily.group_by([*views.COHORT, *views.SHAPE, "agents"], maintain_order=True):
+        primary, secondary, start_offset, family, derivation, agents = key
+        shape = views.layout({"shift_family_id": family, "derivation": derivation}, start_offset, primary, secondary)
+        worked = set(rows["day"])
+        pattern = dict(zip(range(shape["begin"], shape["begin"] + len(shape["labels"])), shape["labels"]))
 
-        def code(label: str) -> str:
-            if label == "X":
+        def code(label: str | None) -> str:
+            if label is None:
                 return ""
             if label == "L":
                 return "L"
             assigned = "P" if label.endswith("A") else "S" if secondary else "U"
             return assigned.lower() if label.startswith("R") else assigned
 
-        on_shift = sorted(s for s, label in pattern.items() if label != "X")
         shifts.append({
             "primary": primary,
             "secondary": secondary,
-            "agents": first["schedule_agent_count_var"],
-            "days": [d in days for d in range(len(views.DAYS))],
-            "from": views.clock(on_shift[0]),
-            "to": views.clock(on_shift[-1] + 1),
-            "breaks": [views.clock(s) for s in on_shift if pattern[s].startswith("R")],
-            "lunch": [views.clock(s) for s in on_shift if pattern[s] == "L"],
-            "cells": [code(pattern[s]) for s in slots],
+            "agents": agents,
+            "days": [d in worked for d in range(len(views.DAYS))],
+            "from": views.clock(shape["begin"]),
+            "to": views.clock(shape["begin"] + len(shape["labels"])),
+            "breaks": [views.clock(s) for s in shape["breaks"]],
+            "lunch": [views.clock(shape["lunch"])],
+            "cells": [code(pattern.get(s)) for s in slots],
         })
 
-    shifts.sort(key=lambda s: (s["from"], s["primary"], s["secondary"] or ""))
+    shifts.sort(key=lambda s: (s["from"], s["primary"], s["secondary"] or "", s["cells"]))
     return {
         "kind": "schedule",
         "queues": [{"id": ALL, "name": "All queues"}, *({"id": i, "name": n} for i, n in names.items())],

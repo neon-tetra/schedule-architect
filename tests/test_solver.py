@@ -9,7 +9,7 @@ import polars as pl
 
 from core.scenarios.default import DF_QUEUE_PROFILES, DF_STARTING_ROSTER
 from solver.erlang import ErlangC
-from solver.scheduler import build_and_solve
+from solver.pattern_model import build_and_solve
 
 
 def test_solver():
