@@ -2,7 +2,7 @@
 
 ## Where things stand
 
-- **Branch:** `main`. **App:** live, image `v8`, revision `schedule-architect--0000007`, deployed 2026-11-29.
+- **Branch:** `main`. **App:** live, image `v9` (pattern model, saved first run, new prompt and buttons), revision `schedule-architect--v9-prompting`, deployed 2026-12-05. `v8` is the rollback (revision `schedule-architect--0000007`, same tag in the registry).
 - **Plan:** `ROADMAP.md` (design, steps, pinned items).
 - **Done:** roadmap steps 1 to 6 (stored frames, views, run summary, drill-down, charts, tour guide prompt) and solve containers.
 - **Next:** see "After V1" in `ROADMAP.md`.
