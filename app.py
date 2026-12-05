@@ -11,6 +11,7 @@ if not os.getenv("ANTHROPIC_API_KEY"):
 gate.phrases()  # fail at startup if PASSPHRASES is missing or malformed
 
 BAR_WIDTH    = 20
+STARTERS     = ["Show me where the gaps are", "How does the optimizer work?", "What if we cross-train some agents?"]
 ACCESS_ENDED = "This passphrase is no longer active. Please get in touch for a new one."
 
 
@@ -18,8 +19,10 @@ class ChatView:
     """Turns the session's events into Chainlit messages."""
 
     def __init__(self):
-        self.reply    = None
-        self.progress = None
+        self.reply       = None
+        self.progress    = None
+        self.suggestions = []   # buttons the agent asked for, shown once its reply is done
+        self.buttons     = None # the message currently carrying buttons
 
     async def emit(self, kind: str, data):
         if kind == "text":
@@ -33,6 +36,8 @@ class ChatView:
         elif kind == "status":
             await self.close_reply()
             await cl.Message(content=f"*{data}*").send()
+        elif kind == "suggestions":
+            self.suggestions = data
         elif kind == "chart":
             await self.close_reply()
             element = cl.CustomElement(name="Chart", props=data["props"], display="inline")  # public/elements/Chart.jsx
@@ -42,6 +47,16 @@ class ChatView:
         if self.reply:
             await self.reply.send()
             self.reply = None
+
+    async def show_buttons(self, options: list[str], text: str = ""):
+        await self.clear_buttons()
+        actions = [cl.Action(name="ask", payload={"text": option}, label=option) for option in options]
+        self.buttons = await cl.Message(content=text, actions=actions).send()
+
+    async def clear_buttons(self):
+        if self.buttons:
+            await self.buttons.remove()  # the buttons go with their message
+            self.buttons = None
 
     async def show_progress(self, data: dict):
         if data.get("done"):
@@ -80,14 +95,30 @@ async def on_chat_start():
     view = ChatView()
     cl.user_session.set("view", view)
     cl.user_session.set("session", Session(view.emit, label))
-    await cl.Message(content=WELCOME_MESSAGE).send()
+    await view.show_buttons(STARTERS, WELCOME_MESSAGE)
 
 
-@cl.on_message
-async def on_message(message: cl.Message):
+async def answer(text: str):
     session = cl.user_session.get("session")
     if session is None:
         await cl.Message(content=ACCESS_ENDED).send()
         return
-    await session.turn(message.content)
-    await cl.user_session.get("view").close_reply()
+    view = cl.user_session.get("view")
+    await view.clear_buttons()
+    view.suggestions = []
+    await session.turn(text)
+    await view.close_reply()
+    if view.suggestions:
+        await view.show_buttons(view.suggestions)
+
+
+@cl.on_message
+async def on_message(message: cl.Message):
+    await answer(message.content)
+
+
+@cl.action_callback("ask")
+async def on_ask(action: cl.Action):
+    text = action.payload["text"]
+    await cl.Message(content=text, type="user_message").send()  # shows the click as the user's message
+    await answer(text)

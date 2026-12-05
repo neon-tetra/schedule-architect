@@ -133,6 +133,13 @@ cot = "full"
 # The JavaScript file can be served from the public directory.
 custom_js = "/public/login.js"
 
+[[UI.header_links]]
+    name = "Contact"
+    display_name = "Contact the creator"
+    icon_url = "/public/mail.svg"
+    url = "mailto:andrew@neontetra.co"
+    target = "_self"
+
 # The style of alert boxes. Can be "classic" or "modern".
 alert_style = "classic"
 

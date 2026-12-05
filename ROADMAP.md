@@ -93,8 +93,10 @@ Search starts about 17.5 s in at either size, and the container took about 64 s 
 
 ## After V1
 
-1. Save the starting roster's solved frames in the repo and load them as the first run, so the tour opens with charts and no wait.
-2. Make service level and cost the focus of summaries, charts and the prompt.
+1. Done: the starting roster's solved frames are saved in the repo and load as `run_0`, so the tour opens with charts and no wait. The prompt, welcome message and buttons are rewritten for visitors new to call centers.
+2. Make service level and cost the focus of summaries, charts and the prompt. Roster cost belongs in the summary chart.
+   - Scenario redesign (next release): demand curves so that photo tracks account services and floral tracks online orders, making the best fix a change in which skills sit on which primary queue. Needs a cold-versus-hinted check of the fix and probably a second saved solution.
+   - Contact link and landing page context; stream the welcome message.
 3. Record the demo video.
 4. Model rewrite (above), including breaks that fall at the same time for everyone on a shift.
 5. Chart colors, Chainlit logo and theming, the C4 diagram.

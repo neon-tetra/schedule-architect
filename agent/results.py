@@ -98,6 +98,8 @@ def results_text(context: ScenarioContext, run_id: str, view: str, by: list[str]
         frame = views.shifts(run, queue=queue, day=day)
 
     notes = [NOTES[view]]
+    if view == "shifts":
+        notes.append(f"{frame['agents'].sum()} agents in all these rows; use this total, don't add them up.")
     if compare_to:
         notes.append(_change_note(run_id, compare_to))
     if "hour" in by and (end is None or end > 19):
@@ -116,12 +118,12 @@ def _hours(start: int | None, end: int | None) -> str | None:
     return f"{8 if start is None else start:02d}:00-{f'{end:02d}:00' if end is not None else '19:30'}"
 
 
-def status_line(run_id: str, view: str, by: list[str] | None, queue: str | None, day: str | None,
+def status_line(run: str, view: str, by: list[str] | None, queue: str | None, day: str | None,
                 start: int | None, end: int | None, compare_to: str | None) -> str:
-    """What the user sees for a get_results call, e.g. "Checking Floral coverage by hour, Saturday (run_01)"."""
+    """What the user sees for a get_results call, e.g. "Checking Floral coverage by hour, Saturday (Initial Run)"."""
     subject = " ".join(filter(None, [queue and queue.replace("_", " ").title(), view]))
     levels = DEFAULT_BY[view] if by is None else by
     grouped = f" by {' and '.join(levels)}" if levels else ""
     scope = ", ".join(filter(None, [day, _hours(start, end)]))
-    runs = f"{run_id} vs {compare_to}" if compare_to else run_id
+    runs = f"{run} vs {compare_to}" if compare_to else run
     return f"Checking {subject}{grouped}" + (f", {scope}" if scope else "") + f" ({runs})"

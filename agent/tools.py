@@ -41,7 +41,8 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
     async def run_solve(label: str) -> str:
         """Run the schedule optimizer on the current roster. Returns totals by queue and shortfall by day and queue.
         Takes about a minute.
-
+            label: Short name for this run in plain words, e.g. "Initial Run" or "Two more
+                photo agents". The user sees it on charts.
         Args:
             label: Short descriptive name for this run, e.g. "Initial Run" or "Add 2 Photo agents".
         """
@@ -90,7 +91,7 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
         """Look into a solve run. Call it several times, narrowing down, to find why a queue is short.
 
         Args:
-            run_id: The solve run to read, e.g. "run_01".
+            run_id: The solve run to read, e.g. "run_0".
             view: "coverage" is where and how badly: calls, required, scheduled, short, surplus and service level.
                 "activity" is why: what the agents skilled for one queue are doing (on it, on break, on their
                 other queue, at lunch, off shift, day off). "shifts" is what the optimizer chose: each shift's
@@ -107,7 +108,9 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
             compare_to: coverage only: another run id, to show the change from it.
         """
         text = results.results_text(context, run_id, view, by, queue, day, start, end, sort, compare_to)
-        await emit("status", results.status_line(run_id, view, by, queue, day, start, end, compare_to))
+        label = lambda rid: context.get_run(rid).label  # the user sees labels, not ids
+        await emit("status", results.status_line(label(run_id), view, by, queue, day, start, end,
+                                                 compare_to and label(compare_to)))
         return text
 
     @beta_async_tool
@@ -124,9 +127,11 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
                 given. "comparison" is service level and short hours for two runs, broken down like summary. "schedule"
                 is the shifts themselves: a half hour timeline of who works, breaks and lunches, with heads
                 scheduled, plus a table of shift types; the user can switch queue and day.
-            run_id: The solve run to chart, e.g. "run_01".
-            intro: The paragraph the user reads directly above this chart, written to them: the finding it
-                supports and what to look for. Markdown. This is the only place for text leading into the chart.
+            run_id: The solve run to chart, e.g. "run_0".
+            intro: The paragraph the user reads directly above this chart, written to
+                them in Markdown. State the finding this chart supports, using only
+                numbers you have already read with get_results. This is the only place
+                for text leading into the chart.
             queue: Queue id. For coverage, heatmap and schedule it is the opening selection.
             day: One day. For coverage, heatmap and schedule it is the opening selection.
             start: First hour of the day to include, 8 to 19.
@@ -144,4 +149,19 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
         runs = "\n".join(results.run_totals(context, r) for r in context.recent_solves()) or "No solves yet."
         return f"{_roster_text(context.roster)}\nRecent runs\n{runs}"
 
-    return [run_solve, define_roster, get_results, show_chart, query_status]
+    @beta_async_tool
+    async def suggest_next_steps(options: list[str]) -> str:
+        """Show the user two or three buttons for what to do next. This ends your
+        reply: call it once, after your closing sentence, and write nothing after it.
+        Each click sends that option to you as the user's next message.
+
+        Args:
+            options: Two or three short messages, each written as the user would say it, e.g. "Why is Floral
+                short on Saturday?" or "Add 2 Photo agents and re-run". Keep each under about 60 characters.
+        """
+        if not 2 <= len(options) <= 3:
+            raise ValueError("Give two or three options")
+        await emit("suggestions", options)
+        return "The user sees the buttons below your reply. Don't repeat them in text."
+
+    return [run_solve, define_roster, get_results, show_chart, query_status, suggest_next_steps]

@@ -8,7 +8,7 @@ Live demo: [schedule-architect.neon-tetra.com](https://schedule-architect.neon-t
  
 ## What it does
  
-The app opens on a pre-loaded scenario: a retail call center with six queues (Account Services, Online Orders, Photo, Floral, Bakery, Escalations) and a 52-agent roster with deliberate coverage gaps.  The agent walks the user through a first solve, points out where coverage falls short, suggests roster changes, and re-solves to compare runs.
+The app opens on a pre-loaded scenario: a retail call center with six queues (Account Services, Online Orders, Photo, Floral, Bakery, Escalations) and a 52-agent roster with deliberate coverage gaps.  The starting roster is already solved, so the agent opens with charts of that saved run, points out where coverage falls short, suggests roster changes, and re-solves to compare runs.  Starter and follow-up buttons suggest next steps, and the user can always type their own.
  
 ---
  
@@ -48,7 +48,7 @@ Chainlit handles the browser.  Each user message starts an agent turn run by the
 Working: streamed chat, the guided prompt, roster changes, solves with live progress, solve history, drill-down into results with estimated service level, summary, coverage, heatmap, comparison and schedule charts, Erlang C demand curves, the CP-SAT model, and a passphrase-gated deployment on Azure Container Apps.
 
 Next:
-- Opening the tour with a saved first solve, and putting service level and cost up front
+- Putting service level and cost up front, including roster cost in the summary chart
 - A small library of named, parameterized constraint templates the agent can select and configure at runtime (e.g. *"at least one Photo agent starting at 8am every day"*)
  
 ---

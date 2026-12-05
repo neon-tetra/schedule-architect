@@ -24,8 +24,9 @@ class ScenarioContext:
     # ── Solves ────────────────────────────────────────────────────────────────
 
     def next_run_id(self) -> str:
+        run_id = f"run_{self._run_counter}"
         self._run_counter += 1
-        return f"run_{self._run_counter:02d}"
+        return run_id
 
     def add_solve(self, result: SolveRun):
         self._solves.append(result)

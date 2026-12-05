@@ -16,7 +16,7 @@ pytest                               # includes one full solve, about two minute
 |---|---|
 | `app.py` | Chainlit adapter: turns session events into messages |
 | `agent/session.py` | `Session`: history and one turn of the SDK tool runner |
-| `agent/tools.py` | `run_solve`, `define_roster`, `get_results`, `show_chart`, `query_status` |
+| `agent/tools.py` | `run_solve`, `define_roster`, `get_results`, `show_chart`, `query_status`, `suggest_next_steps` (buttons under the reply) |
 | `agent/results.py` | Result text for the agent and the user's status lines |
 | `agent/prompts.py` | Welcome message and the fixed system prompt |
 | `core/` | `ScenarioContext`, `SolveRun`, schemas, default scenario, `views.py` (coverage, activity, shifts), `charts.py` (chart data) |

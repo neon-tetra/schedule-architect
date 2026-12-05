@@ -40,7 +40,7 @@ def test_starting_run_is_current():
     assert joined.filter(pl.col("supply") != pl.col("rebuilt").fill_null(0)).is_empty(), "model changed"
     assert stored.filter(pl.col("shortfall") != (2 * pl.col("demand") - pl.col("supply")).clip(0)).is_empty()
 
-    SolveRun(run_id="run_01", label="Initial Run", roster=DF_STARTING_ROSTER, **frames)  # frames fit the schema
+    SolveRun(run_id="run_0", label="Initial Run", roster=DF_STARTING_ROSTER, **frames)  # frames fit the schema
 
 
 def test_warm_start_has_the_solver_grains():
