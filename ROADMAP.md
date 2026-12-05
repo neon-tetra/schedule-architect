@@ -69,7 +69,7 @@ A working video demo is recorded and distributed after these steps, before the m
 
 ## Solve containers
 
-**Design.** One Azure Container Instance (8 vCPU, 16 GB, 8 solver workers) runs `solver.worker`. It is requested when a visitor's chat opens (after login), kept alive by their messages, shared by all sessions, billed only while running (about $0.008 a minute at list price), and exits after 5 idle minutes. The solver limit is 60 s with this backend and 120 s locally (`SOLVER_TIME_LIMIT` overrides). One worker, because the subscription allows 10 Container Instances cores per region; one per session needs a quota increase.
+**Design.** One Azure Container Instance (8 vCPU, 16 GB, 8 solver workers) runs `solver.worker`. It is requested when a visitor's chat opens (after login), kept alive by their messages, shared by all sessions, billed only while running (about $0.008 a minute at list price), and exits after 5 idle minutes. The solver limit is 90 s with this backend (60 s until 2026-12-05) and 120 s locally (`SOLVER_TIME_LIMIT` overrides). One worker, because the subscription allows 10 Container Instances cores per region; one per session needs a quota increase.
 
 **Benchmark, 2026-11-29.** Short agent hours with a 120 s limit, two runs each, on a Container Instance:
 
@@ -86,7 +86,8 @@ Search starts about 17.5 s in at either size, and the container took about 64 s 
 
 **To do**
 
-- Check the 60 s limit on more rosters.
+- Hardware survey, 2026-12-05 (Central US quota is now 32 cores): 16 cores gave 10-25% fewer hours short on cold solves but nothing on the saved-start path the app uses, and 2 of 3 saved-start runs at 16 workers on one roster crashed OR-tools (`Check failed: heuristics.fixed_search != nullptr`, at the time limit). Stay at 8 cores and 8 workers. With the saved start, 90 s beat 60 s by about 2-7% (medians).
+- The strongest guarantee that adding staff never looks worse is a hint carried over from the previous run (not built).
 - Replacing an exited worker mid-session is checked only against the pretend Azure.
 - Session limits that survive a restart (solve counts reset when the app sleeps).
 - The app reaches the worker over plain HTTP with a one-off token; add TLS or private networking if the data ever matters.

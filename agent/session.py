@@ -40,7 +40,7 @@ class Session:
             messages=list(messages),
             stream=True,
             cache_control={"type": "ephemeral"},
-            output_config={"effort": "medium"},
+            output_config={"effort": "high"},
             thinking={"type": "between_tools"},
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",

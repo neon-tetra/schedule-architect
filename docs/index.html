@@ -32,7 +32,7 @@
   .tiles { position: fixed; top: 0; right: 0; width: min(330px, 45vw); z-index: -1; }
   main { flex: 1; display: grid; place-content: center; padding: 32px 24px; }
   .panel { width: min(440px, calc(100vw - 48px)); padding: 32px; background: var(--nt-ground); border: 1px solid var(--nt-line); }
-  h1 { margin: 0 0 8px; font: 600 28px/1.25 var(--nt-font-body); }
+  h1 { margin: 0 0 24px; font: 600 28px/1.25 var(--nt-font-body); }
   p { margin: 0 0 24px; color: var(--nt-ink-2); font-size: 15px; }
   label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: var(--nt-ink-2); }
   .row { display: flex; gap: 8px; }
@@ -43,6 +43,26 @@
   button:disabled { background: var(--nt-ink-2); cursor: wait; }
   #status { min-height: 20px; margin: 12px 0 0; font-size: 13px; }
   #status.error { color: var(--nt-red-text); }
+  html { overflow-x: hidden; }
+  /* isometric chart art, bleeding off the bottom-left corner */
+  .art { position: fixed; left: -21.8vw; bottom: -16.8vw; width: 78vw; opacity: .4; z-index: -1; pointer-events: none;
+         /* fade the top and right edges more than the rest */
+         -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 40%), linear-gradient(to left, transparent 0, #000 45%);
+         -webkit-mask-composite: source-in;
+         mask-image: linear-gradient(to bottom, transparent 0, #000 40%), linear-gradient(to left, transparent 0, #000 45%);
+         mask-composite: intersect; }
+  .corner { position: fixed; max-width: 360px; font-size: 14px; line-height: 1.6; color: var(--nt-ink-2); }
+  .corner h2 { margin: 0 0 8px; font: 600 12px var(--nt-font-body); letter-spacing: 1px; text-transform: uppercase; color: var(--nt-aqua-text); }
+  .corner p { margin: 0 0 10px; font-size: 14px; }
+  .corner ul { margin: 0; padding-left: 18px; }
+  .corner li { margin-bottom: 8px; }
+  .about { top: 110px; left: 32px; }
+  .stack { right: 32px; bottom: 72px; }
+  .note { margin: 0; font-size: 13px; }
+  @media (max-width: 900px) {
+    .art { display: none; }
+    .corner { position: static; margin: 0 auto 24px; padding: 0 24px; }
+  }
   footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 24px; padding: 24px; font-size: 13px; color: var(--nt-ink-2); }
 </style>
 </head>
@@ -60,10 +80,28 @@
   <path fill="#E8262A" opacity=".55" d="M264 44h16v16h-16z"/>
 </svg>
 
+<img class="art" src="img/charts-iso.webp" alt="">
+
+<section class="corner about">
+  <h2>What you'll do</h2>
+  <p>Step into the role of workforce planner at a retail call center. Calls come in waves through the day and week, and your job is to have the right people on the phones when they hit.</p>
+  <p>You decide who's on the team: who to hire and who to cross-train. A Claude agent works as your analyst. It digs into the results, charts what it finds, and recommends what to try next. Behind it, an optimizer builds the best weekly schedule for every agent on your roster.</p>
+  <p>About 10 minutes. No call center experience needed.</p>
+</section>
+
+<section class="corner stack">
+  <h2>How it's made</h2>
+  <ul>
+    <li>Python web app and a separate solver service, each in its own container on Azure, scaling to zero when idle</li>
+    <li>Scheduling model built on CP-SAT and written in dfor (<a href="https://pypi.org/project/dfor/" rel="noopener">PyPI</a> · <a href="https://github.com/neon-tetra/dfor" rel="noopener">GitHub</a>), my open-source library for writing constraint models as data transformations</li>
+    <li>Claude agent, via the Anthropic API, with purpose-built tools for changing the roster, solving, querying results and drawing charts</li>
+    <li>Custom conversation and context management</li>
+  </ul>
+</section>
+
 <main>
   <div class="panel">
     <h1>Schedule Architect</h1>
-    <p>A Claude agent that works through call center staffing problems with you, using an optimizer to build and compare weekly schedules.</p>
     <form id="gate">
       <label for="phrase">Passphrase</label>
       <div class="row">
@@ -72,6 +110,7 @@
       </div>
       <div id="status" role="status"></div>
     </form>
+    <p class="note">Don't have a passphrase? <a href="mailto:andrew@neontetra.co">Contact the author</a> if you'd like to try it.</p>
     <noscript><p>This page needs JavaScript. You can also <a href="https://schedule-architect-app.neon-tetra.com">sign in on the app</a>.</p></noscript>
   </div>
 </main>
@@ -85,7 +124,7 @@
 </footer>
 
 <script>
-  const APP = "https://schedule-architect-app.neon-tetra.com";
+  const APP ="https://schedule-architect-app.neon-tetra.com";
   const form = document.getElementById("gate");
   const input = document.getElementById("phrase");
   const button = form.querySelector("button");

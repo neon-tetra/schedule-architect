@@ -33,7 +33,7 @@ Chainlit handles the browser.  Each user message starts an agent turn run by the
 
 **The SDK runs the loop.** Tools are typed async functions, with schemas generated from their signatures.  A turn's messages are kept only if the whole turn succeeds.  The UI receives events (text, progress, chart) through one callback, so the loop doesn't depend on Chainlit.
 
-**Solves off the event loop.** Each solve runs in its own process, so its memory is freed afterwards, and the app reports elapsed time while the user waits.  One solve runs at a time across all users, because each needs several gigabytes of memory.  Solves can run on the app's machine or on an Azure Container Instance that starts when a visitor's chat opens and exits when idle.  The solver's time limit is 60 seconds on the container and 120 locally.
+**Solves off the event loop.** Each solve runs in its own process, so its memory is freed afterwards, and the app reports elapsed time while the user waits.  One solve runs at a time across all users, because each needs several gigabytes of memory.  Solves can run on the app's machine or on an Azure Container Instance that starts when a visitor's chat opens and exits when idle.  The solver's time limit is 90 seconds on the container and 120 locally.
 
 **Named solve history.** `ScenarioContext` holds the current roster and the last twenty solves.  The agent names each run when it calls the solver ("Initial Run", "Add 2 Photo + 2 Floral"), so the agent and user can compare runs by name.
  

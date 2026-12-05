@@ -40,7 +40,7 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
     @beta_async_tool
     async def run_solve(label: str) -> str:
         """Run the schedule optimizer on the current roster. Returns totals by queue and shortfall by day and queue.
-        Takes about a minute.
+        Takes about a minute and a half.
             label: Short name for this run in plain words, e.g. "Initial Run" or "Two more
                 photo agents". The user sees it on charts.
         Args:

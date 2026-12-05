@@ -21,7 +21,7 @@ WORKWEEKS = [[(first + i) % 7 for i in range(5)] for first in range(7)]  # five 
 SHAPE = ["shift_family_id", "derivation"]  # breaks and lunch, then which skill each work block is on
 SKILLGROUP = ["skillgroup_id", "primary_skill", "secondary_skill"]
 
-TIME_LIMIT_SECONDS = float(os.getenv("SOLVER_TIME_LIMIT") or (60 if os.getenv("SOLVER_BACKEND") == "aci" else 120))
+TIME_LIMIT_SECONDS = float(os.getenv("SOLVER_TIME_LIMIT") or (90 if os.getenv("SOLVER_BACKEND") == "aci" else 120))
 WORKERS = int(os.getenv("SOLVER_WORKERS", 6))  # each worker adds memory
 
 # a saved solve of the default roster; solves hint from it. Regenerate it with solver/make_starting_run.py
