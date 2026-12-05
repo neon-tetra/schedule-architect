@@ -14,7 +14,7 @@ The app opens on a pre-loaded scenario: a retail call center with six queues (Ac
  
 ## How it works
 
-Chainlit handles the browser.  Each user message starts an agent turn run by the Anthropic SDK's tool runner: Claude streams its reply and calls tools to change the roster, run the solver, look into the results, show a chart or check status until it has an answer.  The solver converts queue volumes into per-interval staffing requirements with Erlang C, then builds a CP-SAT model that assigns start times, breaks, work weeks, and skill blocks to minimize shortfall.
+Chainlit handles the browser.  Each user message starts an agent turn run by the Anthropic SDK's tool runner: Claude streams its reply and calls tools to change the roster, run the solver, look into the results, show a chart or check status until it has an answer.  The solver converts queue volumes into per-interval staffing requirements with Erlang C, then builds a CP-SAT model that decides how many agents of each skill group work each start time, set of days off and shift shape (break and lunch layout, and which skill each work block is on) to minimize shortfall.
  
 | Folder | Role |
 |---|---|
@@ -38,6 +38,8 @@ Chainlit handles the browser.  Each user message starts an agent turn run by the
 **Named solve history.** `ScenarioContext` holds the current roster and the last twenty solves.  The agent names each run when it calls the solver ("Initial Run", "Add 2 Photo + 2 Floral"), so the agent and user can compare runs by name.
  
 **Model written with dfor.** The CP-SAT model is built with [dfor](https://github.com/neon-tetra/dfor), so variables and constraints are created as Polars pipelines over named data.  The model reads like data transformation code, and every constraint carries a name, so infeasibility diagnosis (QuickXplain) reports conflicts in scheduling terms instead of variable indices.
+
+**A saved starting point, disclosed.**  The starting roster's first run is solved ahead of time with a long search (10 minutes on the worker's container size) and saved in the repo, so the tour opens with results and no wait.  The same solve is saved as a warm start: every later solve, whatever the roster, hints the solver from it, and the solver repairs the hint where the roster has changed.  Without it the search is much noisier at the one-minute limit.  It is one saved solve of the default roster, not a library of answers; a roster far from the default gets little from it.  `python -m solver.make_starting_run` regenerates both, and a test fails when the model, queue profiles or starting roster change and they haven't been.
  
 ---
  
@@ -47,7 +49,6 @@ Working: streamed chat, the guided prompt, roster changes, solves with live prog
 
 Next:
 - Opening the tour with a saved first solve, and putting service level and cost up front
-- A rewrite of the schedule model: results for edited rosters can be poor within the time limit
 - A small library of named, parameterized constraint templates the agent can select and configure at runtime (e.g. *"at least one Photo agent starting at 8am every day"*)
  
 ---

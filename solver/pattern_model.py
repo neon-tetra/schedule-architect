@@ -6,6 +6,7 @@ by day.
 """
 import itertools
 import os
+from pathlib import Path
 
 import polars as pl
 from ortools.sat.python import cp_model
@@ -22,6 +23,9 @@ SKILLGROUP = ["skillgroup_id", "primary_skill", "secondary_skill"]
 
 TIME_LIMIT_SECONDS = float(os.getenv("SOLVER_TIME_LIMIT") or (60 if os.getenv("SOLVER_BACKEND") == "aci" else 120))
 WORKERS = int(os.getenv("SOLVER_WORKERS", 6))  # each worker adds memory
+
+# a saved solve of the default roster; solves hint from it. Regenerate it with solver/make_starting_run.py
+WARM_START_PATH = Path(__file__).resolve().parent.parent / "core" / "scenarios" / "default_warm_start.dfsnap"
 
 
 def _shape_rows():
@@ -66,11 +70,13 @@ SHAPE_LABELS = _shape_labels()
 
 
 def build_and_solve(roster: pl.DataFrame, intervals: pl.DataFrame, time_limit: float = TIME_LIMIT_SECONDS,
-                    workers: int = WORKERS, warm_start: Snapshot | None = None, snapshot_to: str | None = None,
-                    seed: int | None = None) -> dict[str, pl.DataFrame]:
+                    workers: int = WORKERS, cold: bool = False, warm_start: Snapshot | None = None,
+                    snapshot_to: str | None = None, seed: int | None = None) -> dict[str, pl.DataFrame]:
     """Solve the roster against the interval requirements. Returns the intervals with supply and shortfall,
-    and the agents' schedules (one row per agent and day worked). A warm start hints the search; snapshot_to
-    saves this solve as one."""
+    and the agents' schedules (one row per agent and day worked).
+
+    The search starts from a hint, the saved solve of the default roster unless warm_start gives another; cold
+    skips it. snapshot_to saves this solve as a snapshot."""
     problem = Problem(cp_model.CpModel())
     shapes, coverage = SHAPES, COVERAGE
 
@@ -159,6 +165,8 @@ def build_and_solve(roster: pl.DataFrame, intervals: pl.DataFrame, time_limit: f
     problem.minimize(sum(shortfall_vars))
 
     # a saved solve hints every grain, derived ones too: CP-SAT does not fill in unhinted variables
+    if warm_start is None and not cold:
+        warm_start = Snapshot.load(WARM_START_PATH)
     if warm_start is not None:
         for grain in ("shift_weeks", "shift_days", "intervals_supply"):
             problem.hint_grain(grain, warm_start)

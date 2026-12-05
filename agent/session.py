@@ -3,7 +3,9 @@ from anthropic import AsyncAnthropic
 from agent.prompts import SYSTEM_PROMPT
 from agent.tools import make_tools
 from core.scenario_context import ScenarioContext
+from core.scenarios import starting_run
 from core.scenarios.default import DF_QUEUE_PROFILES, DF_STARTING_ROSTER
+from core.solve_run import SolveRun
 from solver import backend
 
 MODEL          = "claude-sonnet-5-5"
@@ -15,6 +17,9 @@ class Session:
 
     def __init__(self, emit, label: str):
         context      = ScenarioContext(profiles=DF_QUEUE_PROFILES, roster=DF_STARTING_ROSTER)
+        # the starting roster is already solved, so results are there before the visitor asks for a solve
+        context.add_solve(SolveRun(run_id=context.next_run_id(), label="Initial Run", roster=DF_STARTING_ROSTER,
+                                   **starting_run.load()))
         self.emit    = emit
         self.history = []
         self.client  = AsyncAnthropic()
