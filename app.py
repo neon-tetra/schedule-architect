@@ -32,7 +32,7 @@ class ChatView:
 
     async def emit(self, kind: str, data):
         if kind == "text":
-            if self.ending:  # the agent was told to stop after ending the session
+            if self.ending or self.suggestions:  # buttons and the end call close the reply; anything after is stray
                 return
             if self.reply is None:
                 self.reply = cl.Message(content="")
