@@ -89,6 +89,7 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
                           start: int | None = None, end: int | None = None,
                           sort: Literal["time", "short"] = "time", compare_to: str | None = None) -> str:
         """Look into a solve run. Call it several times, narrowing down, to find why a queue is short.
+        The visitor never sees what this returns. To show them anything, use show_chart or write it in your reply.
 
         Args:
             run_id: The solve run to read, e.g. "run_0".
