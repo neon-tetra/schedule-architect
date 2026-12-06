@@ -11,3 +11,16 @@ const lockEmail = () => {
   document.querySelector('input#password')?.focus();
 };
 new MutationObserver(lockEmail).observe(document.documentElement, { childList: true, subtree: true });
+
+// The agent can end the session: lock the chat box so nothing more is sent.
+window.addEventListener('message', (event) => {
+  if (event.data?.type !== 'session_ended') return;
+  const box = document.querySelector('#chat-input');
+  if (box) {
+    box.setAttribute('contenteditable', 'false');
+    box.dataset.placeholder = 'This session has ended';
+    box.querySelectorAll('[data-placeholder]').forEach((p) => { p.dataset.placeholder = 'This session has ended'; });
+    box.style.opacity = '0.5';
+  }
+  document.querySelectorAll('button#chat-submit').forEach((b) => { b.disabled = true; });
+});

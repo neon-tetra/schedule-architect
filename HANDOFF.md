@@ -2,13 +2,15 @@
 
 ## Where things stand
 
-- **Branch:** `main`. **App:** live, image `v9.1` (90 s solve limit, guide at high effort, new landing page), revision `schedule-architect--v9-1-high-effort`, deployed 2026-12-05. `v9` is the rollback (revision `schedule-architect--v9-prompting`); `v8` is the one before it (revision `schedule-architect--0000007`).
+- **Branch:** `main`. **App:** live, image `v9.2` (session end, session logging, failed-turn message), revision `schedule-architect--v9-2-session-end`, deployed 2026-12-05. `v9.1` is the rollback (revision `schedule-architect--v9-1-high-effort`: 90 s solve limit, guide at high effort, new landing page); `v9` and `v8` (revision `schedule-architect--0000007`) are before it.
 - **Plan:** `ROADMAP.md` (design, steps, pinned items).
 - **Done:** roadmap steps 1 to 6 (stored frames, views, run summary, drill-down, charts, tour guide prompt) and solve containers.
 - **Next:** see "After V1" in `ROADMAP.md`.
 - **Pending polish:** chart colors and formatting, Chainlit's logo, avatar and button colors, and `docs/C4_container.png` (its `.puml` source is current).
 
 ## Deployment
+
+The app logs each session as `[agent <id>]` lines (visitor message, each step's tool calls and text, tool errors, failures). Read them with `az monitor log-analytics query -w <customerId>` on `ContainerAppConsoleLogs_CL`.
 
 | Part | Setting |
 |---|---|

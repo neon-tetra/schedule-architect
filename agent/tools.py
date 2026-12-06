@@ -40,11 +40,11 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
     @beta_async_tool
     async def run_solve(label: str) -> str:
         """Run the schedule optimizer on the current roster. Returns totals by queue and shortfall by day and queue.
-        Takes about a minute and a half.
-            label: Short name for this run in plain words, e.g. "Initial Run" or "Two more
-                photo agents". The user sees it on charts.
+        Takes about a minute and a half. Only run it when the user has asked for it or has accepted your
+        recommendation, and only after the roster has changed.
+
         Args:
-            label: Short descriptive name for this run, e.g. "Initial Run" or "Add 2 Photo agents".
+            label: Short name for this run in plain words, e.g. "Add 2 Photo agents". The user sees it on charts.
         """
         gate.claim_solve(user_label)
         intervals = pl.concat([ErlangC.requirements_curve(p) for p in context.profiles.iter_rows(named=True)])
@@ -164,4 +164,13 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
         await emit("suggestions", options)
         return "The user sees the buttons below your reply. Don't repeat them in text."
 
-    return [run_solve, define_roster, get_results, show_chart, query_status, suggest_next_steps]
+    @beta_async_tool
+    async def end_session() -> str:
+        """End the visitor's session. Only call this when the visitor has said they are finished or has asked
+        to end the session. Say goodbye first, in your own words, then call this instead of suggest_next_steps.
+        It closes the chat, so write nothing after it.
+        """
+        await emit("end", None)
+        return "The session is closed. Write nothing more."
+
+    return [run_solve, define_roster, get_results, show_chart, query_status, suggest_next_steps, end_session]

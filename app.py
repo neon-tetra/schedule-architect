@@ -13,6 +13,10 @@ gate.phrases()  # fail at startup if PASSPHRASES is missing or malformed
 BAR_WIDTH    = 20
 STARTERS     = ["Show me where the gaps are", "How does the optimizer work?", "What if we cross-train some agents?"]
 ACCESS_ENDED = "This passphrase is no longer active. Please get in touch for a new one."
+GOODBYE      = ("[Code on GitHub](https://github.com/neon-tetra/schedule-architect) · "
+                "[Contact the creator](mailto:andrew@neontetra.co) · "
+                "[Start a new session](/)")
+SESSION_OVER = "This session has ended. Use **Start a new session** above to begin again."
 
 
 class ChatView:
@@ -23,9 +27,13 @@ class ChatView:
         self.progress    = None
         self.suggestions = []   # buttons the agent asked for, shown once its reply is done
         self.buttons     = None # the message currently carrying buttons
+        self.ending      = False # the agent has said goodbye and closed the chat
+        self.ended       = False
 
     async def emit(self, kind: str, data):
         if kind == "text":
+            if self.ending:  # the agent was told to stop after ending the session
+                return
             if self.reply is None:
                 self.reply = cl.Message(content="")
                 data = data.lstrip()
@@ -38,6 +46,8 @@ class ChatView:
             await cl.Message(content=f"*{data}*").send()
         elif kind == "suggestions":
             self.suggestions = data
+        elif kind == "end":
+            self.ending = True
         elif kind == "chart":
             await self.close_reply()
             element = cl.CustomElement(name="Chart", props=data["props"], display="inline")  # public/elements/Chart.jsx
@@ -57,6 +67,12 @@ class ChatView:
         if self.buttons:
             await self.buttons.remove()  # the buttons go with their message
             self.buttons = None
+
+    async def say_goodbye(self):
+        await self.clear_buttons()
+        await cl.Message(content=GOODBYE).send()
+        await cl.context.emitter.send_window_message({"type": "session_ended"})  # public/login.js locks the input
+        self.ending, self.ended = False, True
 
     async def show_progress(self, data: dict):
         if data.get("done"):
@@ -104,11 +120,21 @@ async def answer(text: str):
         await cl.Message(content=ACCESS_ENDED).send()
         return
     view = cl.user_session.get("view")
+    if view.ended:  # no more model calls once the agent has closed the chat
+        await cl.Message(content=SESSION_OVER).send()
+        return
     await view.clear_buttons()
     view.suggestions = []
-    await session.turn(text)
+    try:
+        await session.turn(text)
+    except Exception:  # the session has logged the details
+        await view.close_reply()
+        await cl.Message(content="Sorry, something went wrong on my end. Please try that again, or ask it a different way.").send()
+        return
     await view.close_reply()
-    if view.suggestions:
+    if view.ending:
+        await view.say_goodbye()
+    elif view.suggestions:
         await view.show_buttons(view.suggestions)
 
 
