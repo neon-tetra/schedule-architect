@@ -2,7 +2,7 @@
 
 ## Where things stand
 
-- **Branch:** `main`. **App:** live, image `v9.2` (session end, session logging, failed-turn message), revision `schedule-architect--v9-2-session-end`, deployed 2026-12-05. `v9.1` is the rollback (revision `schedule-architect--v9-1-high-effort`: 90 s solve limit, guide at high effort, new landing page); `v9` and `v8` (revision `schedule-architect--0000007`) are before it.
+- **Branch:** `main`. **App:** live, image `v9.3` (session end, session logging, failed-turn message; effort back to medium after high effort produced runaway first replies), revision `schedule-architect--v9-3-medium-effort`, deployed 2026-12-05. `v9.1` (revision `schedule-architect--v9-1-high-effort`) ran at high effort and should not be restored; `v9` and `v8` (revision `schedule-architect--0000007`) are before it.
 - **Plan:** `ROADMAP.md` (design, steps, pinned items).
 - **Done:** roadmap steps 1 to 6 (stored frames, views, run summary, drill-down, charts, tour guide prompt) and solve containers.
 - **Next:** see "After V1" in `ROADMAP.md`.

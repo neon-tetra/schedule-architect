@@ -13,7 +13,7 @@ from core.solve_run import SolveRun
 from solver import backend
 
 MODEL          = "claude-sonnet-5-5"
-MAX_TOKENS     = 32000
+MAX_TOKENS     = 16000
 MAX_ITERATIONS = 25
 
 
@@ -57,7 +57,7 @@ class Session:
             messages=list(messages),
             stream=True,
             cache_control={"type": "ephemeral"},
-            output_config={"effort": "high"},
+            output_config={"effort": "medium"},
             thinking={"type": "between_tools"},
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
