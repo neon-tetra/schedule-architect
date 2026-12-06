@@ -83,10 +83,19 @@ class ContainerSolver:
             return self.worker
         self.worker = None
         began = time.monotonic()
-        # a group left by an idle exit or an earlier app process is replaced: its token is unknown or spent
-        self._delete(began)
         token = secrets.token_urlsafe(32)
-        self._azure("PUT", json=self._definition(token))
+        while True:
+            # a group left by an idle exit or an earlier app process is replaced: its token is unknown or spent
+            self._delete(began)
+            try:
+                self._azure("PUT", json=self._definition(token))
+                break
+            except RuntimeError as error:
+                # right after a delete, Azure may still be cleaning up the old group's identity; that passes
+                if "FailedIdentityOperation" not in str(error) or time.monotonic() - began > START_TIMEOUT:
+                    raise
+                print("[solver] Azure is still cleaning up the old worker, trying again", flush=True)
+                time.sleep(10)
         print("[solver] worker requested", flush=True)
 
         while time.monotonic() - began < START_TIMEOUT:

@@ -129,8 +129,8 @@ def make_tools(context: ScenarioContext, emit, user_label: str) -> list:
                 scheduled, plus a table of shift types; the user can switch queue and day.
             run_id: The solve run to chart, e.g. "run_0".
             intro: The paragraph the user reads directly above this chart, written to
-                them in Markdown. State the finding this chart supports, using only
-                numbers you have already read with get_results. This is the only place
+                them in Markdown. State the finding this chart supports. Every number in it must
+                appear in a get_results result from this conversation; don't estimate or combine numbers. This is the only place
                 for text leading into the chart.
             queue: Queue id. For coverage, heatmap and schedule it is the opening selection.
             day: One day. For coverage, heatmap and schedule it is the opening selection.

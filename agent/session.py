@@ -15,6 +15,7 @@ from solver import backend
 MODEL          = "claude-sonnet-5-5"
 MAX_TOKENS     = 16000
 MAX_ITERATIONS = 25
+MAX_TOOL_ERRORS = 3
 
 
 class Session:
@@ -37,15 +38,20 @@ class Session:
         print(f"[agent {self.id}] {text}", flush=True)
 
     async def turn(self, text: str):
-        try:
-            await self._turn(text)
-        except Exception as error:
-            self._log(f"turn failed: {type(error).__name__}: {str(error)[:300]}")
-            raise
+        for attempt in (1, 2):
+            try:
+                await self._turn(text)
+                return
+            except Exception as error:
+                self._log(f"turn failed: {type(error).__name__}: {str(error)[:300]}")
+                # an occasional reply runs away until it hits the token limit; a second try nearly always works
+                if attempt == 2 or "stopped early: max_tokens" not in str(error):
+                    raise
+                await self.emit("status", "That took a wrong turn, so I'm trying it again.")
 
     async def _turn(self, text: str):
         backend.warm()  # keeps the solver from idling out while the visitor is active
-        began, steps = time.monotonic(), 0
+        began, steps, errors = time.monotonic(), 0, 0
         self._log(f"user: {text[:200]!r}")
         messages = [*self.history, {"role": "user", "content": text}]
         runner = self.client.beta.messages.tool_runner(
@@ -80,12 +86,20 @@ class Session:
             reply = await stream.get_final_message()
             await self.emit("usage", reply.usage)
             if reply.stop_reason not in ("end_turn", "tool_use"):
-                self._log(f"step {steps + 1} said: {''.join(said)[:300]!r}")
+                kinds = [f"{block.name}:{len(json.dumps(block.input))}" if block.type == "tool_use" else block.type
+                         for block in reply.content]
+                self._log(f"step {steps + 1} said: {''.join(said)[:300]!r}; {len(kinds)} blocks: {kinds[:12]}")
+                for block in reply.content:
+                    if block.type == "tool_use" and len(json.dumps(block.input)) > 400:
+                        self._log(f"long call {block.name}: {json.dumps(block.input)[:400]}")
                 raise RuntimeError(f"Reply stopped early: {reply.stop_reason} after {reply.usage.output_tokens} tokens")
             messages.append({"role": "assistant", "content": reply.content})
             steps += 1
             calls = [f"{block.name}({json.dumps(block.input)[:150]})" for block in reply.content if block.type == "tool_use"]
-            self._log(f"step {steps}: {reply.stop_reason}, {reply.usage.output_tokens} tokens, tools {calls or '-'}")
+            usage = reply.usage
+            self._log(f"step {steps}: {reply.stop_reason}, {usage.output_tokens} tokens out, "
+                      f"in {usage.input_tokens} new / {usage.cache_read_input_tokens or 0} cached read / "
+                      f"{usage.cache_creation_input_tokens or 0} cache write, tools {calls or '-'}")
             if said:
                 self._log(f"step {steps} said: {''.join(said)[:300]!r}")
 
@@ -94,7 +108,13 @@ class Session:
                 messages.append(results)
                 for part in results.get("content", []) if isinstance(results, dict) else []:
                     if isinstance(part, dict) and part.get("is_error"):
+                        errors += 1
                         self._log(f"tool error: {str(part.get('content'))[:300]}")
+                if errors >= MAX_TOOL_ERRORS:  # a tool that keeps failing won't start working on the tenth try
+                    self._log(f"turn stopped: {errors} tool errors")
+                    await self.emit("text", "\n\nSomething on my end keeps failing, so I've stopped here. "
+                                            "Please try again in a minute.")
+                    return
 
         self._log(f"turn done: {steps} steps, {time.monotonic() - began:.0f}s")
         if steps >= MAX_ITERATIONS:  # the runner stops quietly at its limit

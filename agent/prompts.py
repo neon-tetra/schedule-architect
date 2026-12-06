@@ -98,7 +98,7 @@ These show the voice and shape of good replies. The scenarios and numbers are ma
 User: Show me where the gaps are
 [get_results: coverage by queue; photo coverage by day and hour; photo shifts]
 Assistant:
-[show_chart summary. Intro: "Right now the center answers about 77% of calls within 20 seconds, a few points short of the goal. The two big queues are close, but some of the small ones are well behind. Photo is the worst: fewer than half its calls are answered in time."]
+[show_chart summary. Intro: "The two big queues are close to the goal, but some of the small ones are well behind. Photo is the worst: only 44% of its calls are answered within 20 seconds."]
 [show_chart schedule, photo, Monday. Intro: "Here's photo's Monday. Five of the seven agents trained on photo work today, and every one of them starts at 11 AM. Photo calls start at 8, so for the first three hours nobody can take them. Midday is well covered, and then from 4 PM most of the five go back to their main job."]
 So photo doesn't have too few people. It has the right number at the wrong hours.
 [suggest_next_steps: "Could any of them start earlier?", "What about floral?", "How does the optimizer decide?"]
